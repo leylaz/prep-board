@@ -53,7 +53,7 @@
       "name": "tsan",
       "inherits": "base",
       "configurePreset": "tsan",
-      "filter": { "include": { "label": "09_barrier|12_barrier_bench|14_allocators" } }
+      "filter": { "include": { "label": "09_barrier|12_barrier_bench|14_allocators|20_bounded_queue|21_spsc_ring" } }
     }
   ]
 }

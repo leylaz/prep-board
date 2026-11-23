@@ -22,9 +22,9 @@ ctest --preset debug -R "02_cache_sim.Replacement"    # one suite (regex on the 
 | Preset | What it is |
 |---|---|
 | `debug` | `-O0 -g` |
-| `release` | `-O3`, use this for the `08_latency_bench` and `12_barrier_bench` timing runs |
+| `release` | `-O3`, use this for the `08_latency_bench`, `12_barrier_bench`, `18_perf_counters` and `20_bounded_queue` timing runs |
 | `asan` | Debug + `-fsanitize=address,undefined` (`ENABLE_SANITIZERS=ON`) |
-| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench` and `14_allocators` |
+| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue` and `21_spsc_ring` |
 
 Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcrossWrapPoint`), and every problem has a matching label, so both `-R` and `-L` work.
 
@@ -68,7 +68,7 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 |---|---|---|---|
 | 01 | [LRU cache](problems/01_lru_cache/README.md) | O(1) hash map + list | Not started |
 | 02 | [Cache simulator](problems/02_cache_sim/README.md) | Set-assoc cache, LRU/tree-PLRU, write-back, stride prefetcher | Not started |
-| 03 | [Branch predictor](problems/03_branch_predictor/README.md) | Bimodal, gshare, MPKI, TAGE-lite | Not started |
+| 03 | [Branch predictor](problems/03_branch_predictor/README.md) | Bimodal, gshare, MPKI, trace runner, TAGE-lite | Not started |
 | 04 | [Reorder buffer](problems/04_rob/README.md) | Circular buffer, in-order retire, mispredict flush | Not started |
 | 05 | [Store queue search](problems/05_store_queue_search/README.md) | Store-to-load forwarding | Not started |
 | 06 | [Scheduler select](problems/06_scheduler_select/README.md) | Oldest-N ready with countr_zero/popcount | Not started |
@@ -78,8 +78,16 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 | 10 | [Fundamentals](problems/10_fundamentals/README.md) | Bit tricks, alignment | Not started |
 | 11 | [Python sweep](problems/11_python_sweep/README.md) | Stats parsing, geomean speedup, plotting (pytest) | Not started |
 | 12 | [Barrier shoot-out](problems/12_barrier_bench/README.md) | pthread, sense-reversing, combining-tree and dissemination barriers timed at 32/64/128 threads (C11) | Not started |
-| 13 | [malloc](problems/13_malloc/README.md) | Boundary tags, explicit free list, coalescing, realloc, aligned_alloc, heap checker (C11) | Not started |
+| 13 | [malloc](problems/13_malloc/README.md) | Boundary tags, explicit free list, first fit, splitting, coalescing, realloc, aligned_alloc, heap checker, my_malloc over a static 1 MiB arena (C11) | Not started |
 | 14 | [Allocators](problems/14_allocators/README.md) | aligned_malloc, fixed-size pool, bump arena, lock-free Treiber pool with ABA tag (C11) | Not started |
+| 15 | [TAGE](problems/15_tage/README.md) | 4 tagged tables, geometric histories, folded history, allocation, useful-counter aging | Not started |
+| 16 | [Store sets](problems/16_store_sets/README.md) | SSIT and LFST, merge rules, violations and false dependences | Not started |
+| 17 | [Banked L1D](problems/17_banked_l1d/README.md) | 48 KiB 12-way, 8 banks, plain and XOR bank hashes, conflict rate | Not started |
+| 18 | [perf counters](problems/18_perf_counters/README.md) | perf_event_open counter group, IPC and MPKI of a pointer chase and a stream (C11, Linux) | Not started |
+| 19 | [TMA Level 1](problems/19_tma_level1/README.md) | Top-down Frontend, Bad Speculation, Retiring, Backend Bound | Not started |
+| 20 | [Bounded queue](problems/20_bounded_queue/README.md) | mutex and condition_variable queue, close(), false-sharing benchmark | Not started |
+| 21 | [SPSC ring](problems/21_spsc_ring/README.md) | TTAS spinlock, lock-free SPSC ring, memory-order justification | Not started |
+| 22 | [AArch64 atomics](problems/22_aarch64_atomics/README.md) | ldar, stlr, LL/SC, LSE in the assembly, NEON float sum | Not started |
 
 ## CI
 

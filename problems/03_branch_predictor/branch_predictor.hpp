@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <istream>
 #include <vector>
 
 // Conventions (what the tests check):
@@ -76,3 +77,27 @@ SimResult simulate(Predictor& predictor, const std::vector<BranchRecord>& trace)
 
 // Mispredictions per 1000 instructions. Throws std::invalid_argument if instructions == 0.
 double mpki(std::uint64_t mispredictions, std::uint64_t instructions);
+
+// ---- Trace runner -----------------------------------------------------------
+
+// Parse a text trace with one branch per line: "<pc> <outcome>".
+//   - pc is hexadecimal, with or without a 0x or 0X prefix.
+//   - outcome is 1 or T for taken, 0 or N for not-taken.
+//   - Fields are separated by spaces or tabs. Blank lines and lines whose first
+//     non-blank character is '#' are skipped.
+// Throws std::invalid_argument (naming the 1-based line number) on any other line.
+std::vector<BranchRecord> read_trace(std::istream& in);
+
+struct TraceReport {
+    std::uint64_t branches = 0;
+    std::uint64_t mispredictions = 0;
+    double accuracy = 0.0;  // correct predictions / branches, in [0, 1]
+    double mpki = 0.0;      // mispredictions per 1000 of `instructions`
+};
+
+// Run `trace` through `predictor` (as simulate does) and report accuracy and MPKI.
+// `instructions` is the dynamic instruction count of the program the trace came from
+// (a branch trace alone cannot tell you that).
+// Throws std::invalid_argument if instructions == 0 or the trace is empty.
+TraceReport run_trace(Predictor& predictor, const std::vector<BranchRecord>& trace,
+                      std::uint64_t instructions);

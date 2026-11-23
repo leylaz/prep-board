@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <sstream>
 #include <stdexcept>
 #include <vector>
 
@@ -130,4 +131,106 @@ TEST(TageLite, LearnsLongerLoopThanBimodal) {
     auto rt = simulate(t, trace);
     EXPECT_GE(rb.mispredictions, 490u);
     EXPECT_LE(rt.mispredictions, 60u);
+}
+
+// ---- Day 1 configurations: 2^14-entry bimodal, gshare with 16 bits of history -----
+
+TEST(Day1Config, BimodalCounterSaturates) {
+    Bimodal p(14);
+    EXPECT_EQ(p.counter(kLoopPc), 1);
+    for (int i = 0; i < 5; ++i) p.update(kLoopPc, true);
+    EXPECT_EQ(p.counter(kLoopPc), 3) << "must stop at 3, not wrap to 0";
+    for (int i = 0; i < 5; ++i) p.update(kLoopPc, false);
+    EXPECT_EQ(p.counter(kLoopPc), 0) << "must stop at 0, not wrap to 3";
+}
+
+TEST(Day1Config, BimodalIndexUses14PcBits) {
+    // Two PCs 2^16 bytes apart share the low 14 index bits (after dropping 2), so they alias.
+    // Two PCs 2^15 bytes apart differ in index bit 13, so they don't.
+    Bimodal p(14);
+    for (int i = 0; i < 3; ++i) p.update(0x10000, true);
+    EXPECT_EQ(p.counter(0x10000 + (1u << 16)), 3);
+    EXPECT_EQ(p.counter(0x10000 + (1u << 15)), 1);
+}
+
+TEST(Day1Config, AlwaysTaken) {
+    auto trace = repeat_pattern(kLoopPc, {true}, 1000);
+    Bimodal b(14);
+    Gshare g(16, 16);
+    EXPECT_EQ(simulate(b, trace).mispredictions, 1u);
+    // Each history 0, 1, 0b11, ..., 0xFFFF is seen for the first time once: 17 cold counters.
+    EXPECT_LE(simulate(g, trace).mispredictions, 17u);
+}
+
+TEST(Day1Config, AlternatingGshareLearnsBimodalDoesNot) {
+    auto trace = repeat_pattern(kAltPc, {true, false}, 500);
+    Bimodal b(14);
+    Gshare g(16, 16);
+    EXPECT_EQ(simulate(b, trace).mispredictions, 1000u) << "a counter starting at 1 misses every T/N alternation";
+    EXPECT_LE(simulate(g, trace).mispredictions, 30u);
+}
+
+TEST(Day1Config, LoopTripCount8) {
+    // for (i = 0; i < 8; ++i): the backward branch is taken 7 times, then falls through.
+    std::vector<bool> trip(7, true);
+    trip.push_back(false);
+    auto trace = repeat_pattern(kLoopPc, trip, 1000);
+    Bimodal b(14);
+    Gshare g(16, 16);
+    const auto rb = simulate(b, trace);
+    const auto rg = simulate(g, trace);
+    // One miss on the first taken, then one per loop exit.
+    EXPECT_EQ(rb.mispredictions, 1001u);
+    // 16 bits of history hold two full trips, so each of the 8 positions gets its own counter.
+    EXPECT_LE(rg.mispredictions, 30u);
+}
+
+// ---- Trace runner -----------------------------------------------------------
+
+TEST(TraceRunner, ParsesFormats) {
+    std::istringstream in(
+        "# pc outcome\n"
+        "0x400a10 1\n"
+        "\n"
+        "400a14 T\n"
+        "  0x400A18\t0\n"
+        "   # indented comment\n"
+        "0X400a1c N\n");
+    const auto t = read_trace(in);
+    ASSERT_EQ(t.size(), 4u);
+    EXPECT_EQ(t[0].pc, 0x400a10u);
+    EXPECT_TRUE(t[0].taken);
+    EXPECT_EQ(t[1].pc, 0x400a14u);
+    EXPECT_TRUE(t[1].taken);
+    EXPECT_EQ(t[2].pc, 0x400a18u);
+    EXPECT_FALSE(t[2].taken);
+    EXPECT_EQ(t[3].pc, 0x400a1cu);
+    EXPECT_FALSE(t[3].taken);
+}
+
+TEST(TraceRunner, RejectsMalformedLines) {
+    for (const char* bad : {"0x400a10\n", "0x400a10 2\n", "zz 1\n", "0x400a10 1 extra\n", "0x400a10 taken\n"}) {
+        std::istringstream in(std::string("0x1000 1\n") + bad);
+        EXPECT_THROW(read_trace(in), std::invalid_argument) << "line: " << bad;
+    }
+}
+
+TEST(TraceRunner, ReportsAccuracyAndMpki) {
+    std::vector<bool> trip(7, true);
+    trip.push_back(false);
+    auto trace = repeat_pattern(kLoopPc, trip, 1000);  // 8000 branches
+    // Loop body of 4 instructions plus the branch: 5 instructions per branch.
+    const std::uint64_t instructions = 40'000;
+    Bimodal p(14);
+    const TraceReport r = run_trace(p, trace, instructions);
+    EXPECT_EQ(r.branches, 8000u);
+    EXPECT_EQ(r.mispredictions, 1001u);
+    EXPECT_NEAR(r.accuracy, 6999.0 / 8000.0, 1e-12);
+    EXPECT_NEAR(r.mpki, 1001.0 * 1000.0 / 40'000.0, 1e-12);
+}
+
+TEST(TraceRunner, RejectsZeroInstructionsAndEmptyTrace) {
+    Bimodal p(14);
+    EXPECT_THROW(run_trace(p, repeat_pattern(kLoopPc, {true}, 10), 0), std::invalid_argument);
+    EXPECT_THROW(run_trace(p, {}, 1000), std::invalid_argument);
 }

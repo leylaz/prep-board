@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "my_alloc.h"
 
 #include <gtest/gtest.h>
 
@@ -279,4 +280,162 @@ TEST_F(Heap, RandomStress) {
     }
     EXPECT_EQ(heap_check(h), 0);
     EXPECT_EQ(heap_largest_free(h), initial_largest);
+}
+
+// ---- Placement: first fit, splitting, reuse ---------------------------------
+
+TEST_F(Heap, ReusesFreedBlock) {
+    void* p = heap_malloc(h, 100);
+    void* guard = heap_malloc(h, 100);  // keeps p's block from merging into the rest of the heap
+    ASSERT_TRUE(p && guard);
+    heap_free(h, p);
+    EXPECT_EQ(heap_malloc(h, 100), p) << "a freed block of the same size must be reused, not skipped";
+    EXPECT_EQ(heap_check(h), 0);
+}
+
+TEST_F(Heap, FirstFitNotBestFit) {
+    // Layout: [big 2048] [g1] [small 256] [g2] [rest of heap]
+    auto* big = static_cast<unsigned char*>(heap_malloc(h, 2048));
+    void* g1 = heap_malloc(h, 16);
+    void* small = heap_malloc(h, 256);
+    void* g2 = heap_malloc(h, 16);
+    ASSERT_TRUE(big && g1 && small && g2);
+    heap_free(h, small);  // freed first
+    heap_free(h, big);    // freed last, and at the lowest address
+    // Both holes fit 200 B. Best fit takes the 256 B hole. First fit finds the 2048 B hole
+    // first, whether the free list is kept in address order or in LIFO order.
+    auto* p = static_cast<unsigned char*>(heap_malloc(h, 200));
+    ASSERT_NE(p, nullptr);
+    EXPECT_TRUE(p >= big && p < big + 2048) << "first fit must take the first hole that fits";
+    EXPECT_EQ(heap_check(h), 0);
+}
+
+TEST_F(Heap, SplitsLargeFreeBlock) {
+    auto* big = static_cast<unsigned char*>(heap_malloc(h, 4096));
+    void* guard = heap_malloc(h, 16);
+    ASSERT_TRUE(big && guard);
+    heap_free(h, big);
+    auto* a = static_cast<unsigned char*>(heap_malloc(h, 256));
+    auto* b = static_cast<unsigned char*>(heap_malloc(h, 2048));
+    ASSERT_TRUE(a && b);
+    EXPECT_TRUE(a >= big && a < big + 4096) << "the 4 KiB hole is the first fit";
+    EXPECT_TRUE(b >= big && b < big + 4096) << "the hole must be split and its remainder reused";
+    EXPECT_EQ(heap_check(h), 0);
+}
+
+// ---- my_malloc over the static 1 MiB arena -----------------------------------
+
+namespace {
+
+class MyAlloc : public ::testing::Test {
+protected:
+    void SetUp() override {
+        my_reset();
+        ASSERT_NE(my_heap(), nullptr) << "my_heap not implemented";
+        initial_largest = heap_largest_free(my_heap());
+        ASSERT_GE(initial_largest, MY_ARENA_SIZE * 3 / 4);
+    }
+    std::size_t initial_largest = 0;
+};
+
+}  // namespace
+
+TEST_F(MyAlloc, Aligned16) {
+    for (std::size_t n : {1, 3, 16, 17, 33, 100, 1000, 65536}) {
+        void* p = my_malloc(n);
+        ASSERT_NE(p, nullptr) << "size " << n;
+        EXPECT_TRUE(Aligned(p, 16)) << "size " << n;
+    }
+    EXPECT_EQ(heap_check(my_heap()), 0);
+}
+
+TEST_F(MyAlloc, ReusesFreedBlock) {
+    void* p = my_malloc(64);
+    void* guard = my_malloc(64);
+    ASSERT_TRUE(p && guard);
+    my_free(p);
+    EXPECT_EQ(my_malloc(64), p);
+}
+
+TEST_F(MyAlloc, CoalescesAdjacentFreeBlocks) {
+    void* a = my_malloc(1000);
+    void* b = my_malloc(1000);
+    void* c = my_malloc(1000);
+    void* guard = my_malloc(16);
+    ASSERT_TRUE(a && b && c && guard);
+    my_free(a);
+    my_free(c);
+    my_free(b);  // merges with both neighbours
+    EXPECT_EQ(heap_check(my_heap()), 0);
+    // The three blocks and their headers now form one hole, so 2900 B fits where a was.
+    EXPECT_EQ(my_malloc(2900), a);
+}
+
+TEST_F(MyAlloc, OutOfMemoryReturnsNull) {
+    EXPECT_EQ(my_malloc(MY_ARENA_SIZE), nullptr);
+    EXPECT_EQ(my_malloc(initial_largest + 1), nullptr);
+    std::vector<void*> blocks;
+    while (void* p = my_malloc(4096)) blocks.push_back(p);
+    EXPECT_GE(blocks.size(), 200u) << "a 1 MiB arena should fit well over 200 4 KiB blocks";
+    EXPECT_EQ(my_malloc(4096), nullptr);
+    for (void* p : blocks) my_free(p);
+    EXPECT_EQ(heap_check(my_heap()), 0);
+    EXPECT_EQ(heap_largest_free(my_heap()), initial_largest);
+}
+
+TEST_F(MyAlloc, ReallocGrowAndShrinkKeepData) {
+    void* p = my_malloc(64);
+    ASSERT_NE(p, nullptr);
+    Fill(p, 64, 3);
+    void* blocker = my_malloc(16);  // forces the grow to move the block
+    ASSERT_NE(blocker, nullptr);
+    void* q = my_realloc(p, 10000);
+    ASSERT_NE(q, nullptr);
+    EXPECT_TRUE(Aligned(q, 16));
+    EXPECT_TRUE(Holds(q, 64, 3)) << "grow must keep the data";
+    Fill(q, 10000, 4);
+    void* r = my_realloc(q, 100);
+    ASSERT_NE(r, nullptr);
+    EXPECT_TRUE(Holds(r, 100, 4)) << "shrink must keep the prefix";
+    EXPECT_EQ(my_realloc(r, MY_ARENA_SIZE), nullptr);
+    EXPECT_TRUE(Holds(r, 100, 4)) << "a failed realloc must leave the block alone";
+    EXPECT_EQ(heap_check(my_heap()), 0);
+}
+
+TEST_F(MyAlloc, RandomStressKeepsInvariants) {
+    struct Live { void* p; std::size_t n; std::uint32_t seed; };
+    std::vector<Live> live;
+    std::mt19937_64 rng(10);
+    std::uint32_t next_seed = 0;
+    for (int op = 0; op < 20000; ++op) {
+        const auto r = rng() % 100;
+        if (r < 50 || live.empty()) {
+            const std::size_t n = 1 + rng() % 2048;
+            void* p = my_malloc(n);
+            if (!p) continue;
+            ASSERT_TRUE(Aligned(p, 16));
+            Fill(p, n, next_seed);
+            live.push_back({p, n, next_seed++});
+        } else if (r < 85) {
+            const std::size_t i = rng() % live.size();
+            ASSERT_TRUE(Holds(live[i].p, live[i].n, live[i].seed)) << "op " << op;
+            my_free(live[i].p);
+            live[i] = live.back();
+            live.pop_back();
+        } else {
+            const std::size_t i = rng() % live.size();
+            const std::size_t n = 1 + rng() % 4096;
+            void* q = my_realloc(live[i].p, n);
+            if (!q) continue;
+            ASSERT_TRUE(Holds(q, std::min(n, live[i].n), live[i].seed)) << "op " << op;
+            Fill(q, n, next_seed);
+            live[i] = {q, n, next_seed++};
+        }
+        if (op % 250 == 0) {
+            ASSERT_EQ(heap_check(my_heap()), 0) << "op " << op;
+        }
+    }
+    for (const auto& b : live) my_free(b.p);
+    EXPECT_EQ(heap_check(my_heap()), 0);
+    EXPECT_EQ(heap_largest_free(my_heap()), initial_largest);
 }

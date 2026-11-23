@@ -11,8 +11,22 @@ Write a general-purpose allocator in `heap.c` that manages a caller-provided are
 5. `heap_aligned_alloc` for any power-of-two alignment, without leaking the padding.
 6. `heap_usable_size` and `heap_largest_free`, for introspection.
 7. `heap_check`: a consistency checker. Write it early. It finds your bugs faster than the tests do.
+8. `my_malloc`, `my_free` and `my_realloc` in `my_alloc.c`: the familiar global interface over one static 1 MiB arena, built on the functions above. `my_heap` exposes that heap to the tests, and `my_reset` empties it between tests.
 
-The exact semantics, including the edge cases the tests check, are in `heap.h`.
+Placement must be **first fit**, with **block splitting**. The tests check that a freed block is reused, that the first hole that fits wins over a tighter one later in the list, and that a split hole's remainder is used for the next request.
+
+The exact semantics, including the edge cases the tests check, are in `heap.h` and `my_alloc.h`.
+
+## What the tests check
+
+- Arguments `heap_init` rejects, and that metadata stays inside the arena.
+- 16-byte alignment, disjoint blocks, `malloc(0)` and `free(NULL)`.
+- Huge requests and out-of-memory return NULL and leave the heap usable.
+- Coalescing in forward, backward and alternating free orders.
+- First fit, splitting and reuse of a freed block.
+- `calloc` zeroing and overflow, `realloc` growing, shrinking, failing and growing in place, `aligned_alloc` up to 64 KiB.
+- The same properties through `my_malloc` on the static arena.
+- Random malloc, free, realloc and aligned_alloc stress runs against a shadow copy of every block, with `heap_check` every few hundred operations.
 
 ## A standard design (CS:APP 9.9, Knuth's boundary tags)
 
@@ -20,8 +34,9 @@ The exact semantics, including the edge cases the tests check, are in `heap.h`.
 - **Explicit free list.** Free blocks store `next` and `prev` pointers in their payload, so the minimum block is 32 B (header, two links, footer).
 - **Prologue and epilogue.** An allocated sentinel at each end of the arena removes the boundary checks from coalescing.
 - **Coalescing** on free checks the previous block (through its footer, or the "previous allocated" bit) and the next block (through its header). That gives four cases: neither, previous, next, both free.
-- **Placement**: first fit, next fit or best fit. **Splitting** a free block only when the remainder can hold a minimum block.
-- **Segregated free lists** (size classes in powers of two, or finer) turn first fit into nearly best fit at O(1) cost. That is what dlmalloc, glibc and jemalloc do.
+- **Placement**: first fit (required here), next fit or best fit. **Splitting** a free block only when the remainder can hold a minimum block.
+- **Free-list order.** LIFO insertion makes `free` O(1). Address order makes first fit behave much like best fit, but `free` must search for its place in the list.
+- **Static arena.** `my_alloc.c` holds a file-scope `_Alignas(16) unsigned char` array of `MY_ARENA_SIZE` bytes and calls `heap_init` on it the first time it is needed.
 
 ## Constraints
 
@@ -46,6 +61,8 @@ The exact semantics, including the edge cases the tests check, are in `heap.h`.
 3. **Fragmentation.** Construct an allocation sequence where first fit leaves the heap mostly free yet unable to serve a request. How does a buddy allocator (Linux's page allocator) bound fragmentation, and what does it cost?
 4. **Performance.** Which allocator data structures cause cache misses on the hot path? Why does a size-class design with per-thread caches usually beat boundary tags on throughput? How would you benchmark that (for example with a producer-consumer pattern that frees on another thread)?
 5. **Memory returned to the OS.** When can `free` give pages back (`madvise(MADV_DONTNEED)` or trimming the top of the heap), and why is it rarely worth doing on every free?
+6. **Segregated free lists.** Size classes in powers of two, or finer, turn first fit into nearly best fit at O(1) cost. That is what dlmalloc, glibc and jemalloc do. Which of this problem's placement tests would a segregated design fail, and why is that acceptable in practice?
+7. **The global interface.** `my_malloc` has hidden state, so two threads calling it race. What is the smallest change that makes it safe, and what does it cost per call?
 
 ## Run
 

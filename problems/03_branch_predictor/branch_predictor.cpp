@@ -58,3 +58,14 @@ SimResult simulate(Predictor& /*predictor*/, const std::vector<BranchRecord>& /*
 double mpki(std::uint64_t /*mispredictions*/, std::uint64_t /*instructions*/) {
     throw std::logic_error("not implemented");
 }
+
+// ---- Trace runner -----------------------------------------------------------
+
+std::vector<BranchRecord> read_trace(std::istream& /*in*/) {
+    throw std::logic_error("not implemented");
+}
+
+TraceReport run_trace(Predictor& /*predictor*/, const std::vector<BranchRecord>& /*trace*/,
+                      std::uint64_t /*instructions*/) {
+    throw std::logic_error("not implemented");
+}
