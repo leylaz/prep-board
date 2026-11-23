@@ -22,9 +22,9 @@ ctest --preset debug -R "02_cache_sim.Replacement"    # one suite (regex on the 
 | Preset | What it is |
 |---|---|
 | `debug` | `-O0 -g` |
-| `release` | `-O3`, use this for `08_latency_bench` timing runs |
+| `release` | `-O3`, use this for the `08_latency_bench` and `12_barrier_bench` timing runs |
 | `asan` | Debug + `-fsanitize=address,undefined` (`ENABLE_SANITIZERS=ON`) |
-| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier` |
+| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench` and `14_allocators` |
 
 Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcrossWrapPoint`), and every problem has a matching label, so both `-R` and `-L` work.
 
@@ -77,6 +77,9 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 | 09 | [Barrier](problems/09_barrier/README.md) | Sense-reversing and tree barriers, atomics, TSan | Not started |
 | 10 | [Fundamentals](problems/10_fundamentals/README.md) | Bit tricks, alignment | Not started |
 | 11 | [Python sweep](problems/11_python_sweep/README.md) | Stats parsing, geomean speedup, plotting (pytest) | Not started |
+| 12 | [Barrier shoot-out](problems/12_barrier_bench/README.md) | pthread, sense-reversing, combining-tree and dissemination barriers timed at 32/64/128 threads (C11) | Not started |
+| 13 | [malloc](problems/13_malloc/README.md) | Boundary tags, explicit free list, coalescing, realloc, aligned_alloc, heap checker (C11) | Not started |
+| 14 | [Allocators](problems/14_allocators/README.md) | aligned_malloc, fixed-size pool, bump arena, lock-free Treiber pool with ABA tag (C11) | Not started |
 
 ## CI
 
