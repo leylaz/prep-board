@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <vector>
+#include <bit>
 
 // ---------------------------------------------------------------------------
 // Configuration and results
@@ -102,8 +103,62 @@ public:
     // Way that the next miss in this set would fill (invalid way or victim).
     std::uint32_t victim_way(std::uint64_t set) const;
 
+    void touch_line_plru(std::uint64_t set, std::uint32_t way);
+
     const CacheStats& stats() const;
 
 private:
     // TODO: your data members.
+
+    /*
+    - for every single cache line we need to store the tag, valid and dirty
+    - the lines should be stored in a vector such that the size can be decided on during runtime (flat) */
+
+
+    struct Line {
+        std::uint64_t tag = 0;
+        std::uint64_t timestamp = 0;
+        bool dirty = false;
+    };
+
+    /* access using set*ways + way */
+    std::vector<Line> lines_;
+    std::vector<std::uint64_t> valids_;
+    std::vector<std::uint64_t> plru_bits_;
+
+    CacheConfig cfg_;
+    CacheStats  stats_;
+    PrefetcherConfig pref_cfg_;
+
+    Line& line_at(std::uint64_t set, std::uint32_t way) {
+        return lines_.at(set*cfg_.ways + way);
+    }
+
+    const Line& line_at(std::uint64_t set, std::uint32_t way) const {
+        return lines_.at(set*cfg_.ways + way);
+    }
+
+    static std::uint64_t get_bit(std::uint64_t bitmap, std::uint64_t pos) {
+        return bitmap & (1ull << pos);
+    }
+
+    static std::uint64_t set_bit(std::uint64_t bitmap, std::uint8_t pos) {
+        return bitmap | (1ull << pos);
+    }
+
+    static std::uint64_t clear_bit(std::uint64_t bitmap, uint8_t pos) {
+        return bitmap & ~(1ull << pos);
+    }
+
+    std::uint32_t num_sets_;
+
+    std::uint64_t tag_shift_;
+    std::uint32_t set_shift_;
+    std::uint32_t set_mask_;
+    std::uint32_t ofs_mask_;
+
+    std::uint64_t valids_mask_;
+
+    std::uint64_t global_time_ = 0;
+
 };
