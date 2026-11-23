@@ -1,1 +1,83 @@
 # prep-board
+
+C++ (plus a little C and Python) practice problems for CPU performance engineering interviews. Each problem has an interface header, a stub solution file to fill in, and GoogleTest tests that fail until the problem is solved.
+
+## Requirements
+
+- CMake 3.25+, Ninja, and GCC 12+ or Clang 16+ (C++20, `<bit>`).
+- On Ubuntu or WSL: `sudo apt install build-essential cmake ninja-build`
+- GoogleTest is downloaded automatically by CMake (FetchContent). Nothing to install.
+- Python 3.10+ for `11_python_sweep` only.
+
+## Build and test
+
+```
+cmake --preset debug          # configure into build/debug
+cmake --build --preset debug  # build everything
+ctest --preset debug          # run all tests
+ctest --preset debug -L 02_cache_sim                  # one problem
+ctest --preset debug -R "02_cache_sim.Replacement"    # one suite (regex on the test name)
+```
+
+| Preset | What it is |
+|---|---|
+| `debug` | `-O0 -g` |
+| `release` | `-O3`, use this for `08_latency_bench` timing runs |
+| `asan` | Debug + `-fsanitize=address,undefined` (`ENABLE_SANITIZERS=ON`) |
+| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier` |
+
+Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcrossWrapPoint`), and every problem has a matching label, so both `-R` and `-L` work.
+
+Run a single test binary directly for full GoogleTest output and filters:
+
+```
+./build/debug/problems/01_lru_cache/test_lru_cache --gtest_filter='LRUCache.*'
+```
+
+### VS Code (CMake Tools)
+
+1. Install the **CMake Tools** and **C/C++** (or clangd) extensions. Under WSL, open the folder with the WSL extension.
+2. The status bar shows a preset picker. Choose `debug` (or `asan`, `tsan`).
+3. Use **Build** in the status bar (or F7) to build.
+4. The **Testing** sidebar (beaker icon) lists every GoogleTest case through CTest. Run or debug individual tests from there.
+5. `compile_commands.json` is generated in `build/<preset>/` for IntelliSense and clangd.
+
+Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux filesystem (`~/...`).
+
+## Adding a new problem
+
+1. Create `problems/NN_name/` with the next free number.
+2. Add `name.hpp`, `name.cpp` (stubs that `throw std::logic_error("not implemented")`), `test_name.cpp` and `README.md`.
+3. Add `problems/NN_name/CMakeLists.txt`:
+   ```cmake
+   prep_add_problem(
+     NAME    name
+     SOURCES name.cpp
+     TESTS   test_name.cpp
+     # LIBS  Threads::Threads   # if needed
+   )
+   ```
+4. Re-run `cmake --preset debug`. The top-level `CMakeLists.txt` picks up every `problems/*/CMakeLists.txt` automatically.
+5. Add a row to the table below.
+
+`prep_add_problem` (in `cmake/PrepBoard.cmake`) builds a library and a `test_<name>` executable, turns on `-Wall -Wextra -Wpedantic`, and registers the tests with `gtest_discover_tests`.
+
+## Problems
+
+| # | Problem | Topic | Status |
+|---|---|---|---|
+| 01 | [LRU cache](problems/01_lru_cache/README.md) | O(1) hash map + list | Not started |
+| 02 | [Cache simulator](problems/02_cache_sim/README.md) | Set-assoc cache, LRU/tree-PLRU, write-back, stride prefetcher | Not started |
+| 03 | [Branch predictor](problems/03_branch_predictor/README.md) | Bimodal, gshare, MPKI, TAGE-lite | Not started |
+| 04 | [Reorder buffer](problems/04_rob/README.md) | Circular buffer, in-order retire, mispredict flush | Not started |
+| 05 | [Store queue search](problems/05_store_queue_search/README.md) | Store-to-load forwarding | Not started |
+| 06 | [Scheduler select](problems/06_scheduler_select/README.md) | Oldest-N ready with countr_zero/popcount | Not started |
+| 07 | [MOESI](problems/07_moesi/README.md) | Coherence transition table | Not started |
+| 08 | [Latency bench](problems/08_latency_bench/README.md) | C11 pointer chase, Sattolo, reading the latency curve | Not started |
+| 09 | [Barrier](problems/09_barrier/README.md) | Sense-reversing and tree barriers, atomics, TSan | Not started |
+| 10 | [Fundamentals](problems/10_fundamentals/README.md) | Bit tricks, alignment | Not started |
+| 11 | [Python sweep](problems/11_python_sweep/README.md) | Stats parsing, geomean speedup, plotting (pytest) | Not started |
+
+## CI
+
+`.github/workflows/ci.yml` builds the `debug` preset and runs `ctest` on every push (one job on `ubuntu-latest`). It stays red until every problem is solved.

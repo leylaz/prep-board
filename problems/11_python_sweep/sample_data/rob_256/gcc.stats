@@ -1,0 +1,11 @@
+# FAKE sample data for parser practice, not real simulation results
+benchmark = gcc
+config = rob_256
+rob_size = 256
+core_freq_ghz = 3.2
+
+instructions = 100000000
+cycles = 65789474
+ipc = 1.5200
+branch_mpki = 4.1
+l1d_mpki = 12.7
