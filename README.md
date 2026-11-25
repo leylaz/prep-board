@@ -24,7 +24,7 @@ ctest --preset debug -R "02_cache_sim.Replacement"    # one suite (regex on the 
 | `debug` | `-O0 -g` |
 | `release` | `-O3`, use this for the `08_latency_bench`, `12_barrier_bench`, `18_perf_counters` and `20_bounded_queue` timing runs |
 | `asan` | Debug + `-fsanitize=address,undefined` (`ENABLE_SANITIZERS=ON`) |
-| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue` and `21_spsc_ring` |
+| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue`, `21_spsc_ring`, `23_spinlocks`, `24_litmus`, `27_rwlock_seqlock` and `28_thread_pool` |
 
 Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcrossWrapPoint`), and every problem has a matching label, so both `-R` and `-L` work.
 
@@ -88,6 +88,13 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 | 20 | [Bounded queue](problems/20_bounded_queue/README.md) | mutex and condition_variable queue, close(), false-sharing benchmark | Not started |
 | 21 | [SPSC ring](problems/21_spsc_ring/README.md) | TTAS spinlock, lock-free SPSC ring, memory-order justification | Not started |
 | 22 | [AArch64 atomics](problems/22_aarch64_atomics/README.md) | ldar, stlr, LL/SC, LSE in the assembly, NEON float sum | Not started |
+| 23 | [Spinlocks](problems/23_spinlocks/README.md) | TAS, TTAS with backoff, ticket and MCS locks against pthread_mutex, throughput at 1 to 32 threads (C11) | Not started |
+| 24 | [Litmus tests](problems/24_litmus/README.md) | MP, SB and LB with your memory orders, a stress harness that counts forbidden outcomes (C11) | Not started |
+| 25 | [memcpy](problems/25_memcpy/README.md) | memcpy, memmove and memset with word-at-a-time copying, overlap and alignment (C11) | Not started |
+| 26 | [Blocked matmul](problems/26_matmul/README.md) | ijk vs ikj vs tiled multiply, tiled transpose, tile-size sweep (C11) | Not started |
+| 27 | [rwlock and seqlock](problems/27_rwlock_seqlock/README.md) | Writer-preferring rwlock on a mutex and condvars, seqlock with C11 fences (C11) | Not started |
+| 28 | [Thread pool](problems/28_thread_pool/README.md) | Bounded task queue, wait_idle, drain or drop on shutdown (C11) | Not started |
+| 29 | [Hash table](problems/29_hash_table/README.md) | Open addressing, linear probing, tombstones, resize and same-size rehash (C11) | Not started |
 
 ## CI
 

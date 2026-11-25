@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ENABLE_SANITIZERS "Build with AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
-option(ENABLE_TSAN "Build with ThreadSanitizer (for 09_barrier, 12_barrier_bench, 14_allocators, 20_bounded_queue and 21_spsc_ring)" OFF)
+option(ENABLE_TSAN "Build with ThreadSanitizer (for 09_barrier, 12_barrier_bench, 14_allocators, 20_bounded_queue, 21_spsc_ring, 23_spinlocks, 24_litmus, 27_rwlock_seqlock and 28_thread_pool)" OFF)
 
 if(ENABLE_SANITIZERS AND ENABLE_TSAN)
   message(FATAL_ERROR "ENABLE_SANITIZERS and ENABLE_TSAN cannot be combined (ASan and TSan are mutually exclusive)")
