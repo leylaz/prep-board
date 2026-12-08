@@ -66,6 +66,7 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 
 | # | Problem | Topic | Status |
 |---|---|---|---|
+| 00 | [C++ fundamental and integer types](problems/00_int_types/README.md) | Widths and data models, the three `char` types, signed and unsigned UB, promotions, `<cstdint>`, IEEE-754, layout and aliasing, x86-64 assembly (written questions, C++ and `.S` tasks) | Not started |
 | 01 | [LRU cache](problems/01_lru_cache/README.md) | O(1) hash map + list | Not started |
 | 02 | [Cache simulator](problems/02_cache_sim/README.md) | Set-assoc cache, LRU/tree-PLRU, write-back, stride prefetcher | Not started |
 | 03 | [Branch predictor](problems/03_branch_predictor/README.md) | Bimodal, gshare, MPKI, trace runner, TAGE-lite | Not started |
