@@ -78,7 +78,7 @@ std::uint32_t load_u32_unaligned(const void* p);
 
 // ---- Part 8 -----------------------------------------------------------------
 
-// 8.6: |x| in the unsigned type of the same width, for every standard integer type.
+// 8.6: |x| in the unsigned type of the same width, for every integer type except bool.
 // magnitude(std::int8_t{-128}) == 128, magnitude(INT64_MIN) == 2^63, magnitude(7u) == 7u.
 template <std::integral T>
     requires(!std::is_same_v<T, bool>)

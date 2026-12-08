@@ -714,7 +714,6 @@ Checked on both compilers:
 | 5 `float f{0.1}` | Compiles | `double` to `float` from a constant is allowed if the value is within range, even though it is not exact |
 | 6 `double k{2^53}` | Compiles | Exactly representable |
 | 7 `int j{'x'}` | Compiles | Widening |
-| 8 `std::int16_t narrow{n}` | Clang: error. GCC: warning only (error with `-pedantic-errors`) | Non-constant source: narrowing |
 
 `std::vector<int> v{10, 20}` uses the `initializer_list` constructor: two elements, 10 and 20. `std::vector<int> v(10, 20)`: ten elements, each 20.
 
