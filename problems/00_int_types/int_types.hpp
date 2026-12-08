@@ -3,7 +3,6 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
-#include <stdexcept>
 #include <type_traits>
 
 // Write-the-code tasks from README.md. Each comment names its question.
@@ -64,13 +63,14 @@ std::int64_t f64_to_i64_sat(double x);
 
 // 7.2: reorder the members (keep every member, its name and its type, no #pragma pack or
 // attributes) so that sizeof(Order) == 24.
+// Largest alignment first: 8 + 8 + 4 + 2 + 1 + 1 = 24 bytes, no padding at all.
 struct Order {
-    char side;  // 'B' or 'S'
     std::uint64_t order_id;
-    std::uint16_t qty_lots;
-    std::uint32_t price_ticks;
-    bool is_ioc;
     std::int64_t ts_ns;
+    std::uint32_t price_ticks;
+    std::uint16_t qty_lots;
+    char side;  // 'B' or 'S'
+    bool is_ioc;
 };
 
 // 7.6: read a uint32_t from a possibly misaligned address without undefined behavior.
@@ -82,6 +82,13 @@ std::uint32_t load_u32_unaligned(const void* p);
 // magnitude(std::int8_t{-128}) == 128, magnitude(INT64_MIN) == 2^63, magnitude(7u) == 7u.
 template <std::integral T>
     requires(!std::is_same_v<T, bool>)
-std::make_unsigned_t<T> magnitude(T /*x*/) {
-    throw std::logic_error("not implemented");
+std::make_unsigned_t<T> magnitude(T x) {
+    using U = std::make_unsigned_t<T>;
+    const U u = static_cast<U>(x);  // modulo 2^N: well-defined for every value
+    if constexpr (std::is_signed_v<T>) {
+        // U(0) - u promotes to int for 8- and 16-bit U, so cast the result back to U.
+        return x < 0 ? static_cast<U>(U{0} - u) : u;
+    } else {
+        return u;
+    }
 }
