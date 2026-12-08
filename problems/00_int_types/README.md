@@ -6,7 +6,7 @@ An in-depth warm-up on the C++ type system, the way performance and quant interv
 
 There are three kinds of work:
 
-1. **Written questions** (most of this page). Answer them on paper or in your own notes first. The worked answers, with the standard's section names (for example [conv.prom]), are in `SOLUTIONS.md` on the solutions branch.
+1. **Written questions** (most of this page). Answer them on paper or in your own notes first. The worked answers, with the standard's section names (for example [conv.prom]), are in `SOLUTIONS.md` on the `problem-00-int-types-solutions` branch.
 2. **Write-the-code tasks in C++**, marked **(code)**. Fill in `int_types.cpp` (and `magnitude` and `Order` in `int_types.hpp`). The tests in `test_int_types.cpp` fail until they are right.
 3. **Assembly**, Part 9. Write the functions in `int_types_asm.S` (GAS, `.intel_syntax noprefix`). `test_int_types_asm.cpp` calls them from C++ and checks edge cases.
 
@@ -960,6 +960,8 @@ std::uint32_t bits = x.u;
 ### 7.6 Strict aliasing (code)
 
 ```cpp
+#include <cstdio>
+
 __attribute__((noinline)) int store_and_reload(int* i, float* f) {
     *i = 1;
     *f = 0.0f;
@@ -1077,8 +1079,6 @@ double d{9'007'199'254'740'993LL};       // 4
 float f{0.1};                            // 5
 double k{9'007'199'254'740'992LL};       // 6
 int j{'x'};                              // 7
-int n = 100'000;
-std::int16_t narrow{n};                  // 8
 ```
 
 What is the difference between `std::vector<int> v{10, 20};` and `std::vector<int> v(10, 20);`?
@@ -1255,14 +1255,14 @@ GCC 15 `-O2` for the functions in 3.3:
 window_sum_i(int const*, int, int):
         test    edx, edx
         jle     .L7
-        movsxd  rsi, esi
-        movsxd  rdx, edx
+        movsx   rsi, esi
+        movsx   rdx, edx
         add     rdx, rsi
         lea     rax, [rdi+rsi*4]
         lea     rsi, [rdi+rdx*4]
         xor     edx, edx
 .L6:
-        movsxd  rcx, DWORD PTR [rax]
+        movsx   rcx, DWORD PTR [rax]
         add     rax, 4
         add     rdx, rcx
         cmp     rax, rsi
@@ -1282,7 +1282,7 @@ window_sum_u(int const*, unsigned int, unsigned int):
 .L11:
         mov     ecx, esi
         add     esi, 1
-        movsxd  rcx, DWORD PTR [rdi+rcx*4]
+        movsx   rcx, DWORD PTR [rdi+rcx*4]
         add     rax, rcx
         cmp     edx, esi
         jne     .L11
@@ -1308,7 +1308,7 @@ std::uint64_t mul16_64(std::uint16_t a, std::uint16_t b) { return a * b; }
 movzx   esi, si                 mov     ecx, edi
 movzx   edi, di                 mov     eax, esi
 imul    edi, esi                imul    rax, rcx
-movsxd  rax, edi                ret
+movsx   rax, edi                ret
 ret
 ```
 
@@ -1320,7 +1320,7 @@ ret
 
 ```asm
 div10(int):                     # GCC 15 -O2
-        movsxd  rax, edi
+        movsx   rax, edi
         sar     edi, 31
         imul    rax, rax, 1717986919
         sar     rax, 34
