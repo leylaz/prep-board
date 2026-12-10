@@ -11,3 +11,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 problems/11_python_sweep/*.png
+
+# perf-lab binaries and perf output
+perf-lab/bin/
+perf-lab/**/*.data
+perf-lab/**/*.data.old
+perf-lab/**/*.folded
+perf-lab/**/*.svg

@@ -97,6 +97,10 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 | 28 | [Thread pool](problems/28_thread_pool/README.md) | Bounded task queue, wait_idle, drain or drop on shutdown (C11) | Not started |
 | 29 | [Hash table](problems/29_hash_table/README.md) | Open addressing, linear probing, tombstones, resize and same-size rehash (C11) | Not started |
 
+## perf lab
+
+[`perf-lab/`](perf-lab/README.md) is a separate set of seven microbenchmarks for learning Linux `perf`: cache and TLB behavior, pointer chasing, branch prediction, matrix traversal order, profiling with `perf record`/`report`/`annotate` and flame graphs, false sharing, and top-down analysis. Each exercise says what to predict, gives the exact `perf` commands, and explains the output. It builds with its own `Makefile` (`cd perf-lab && make`), and CMake and CI do not touch it.
+
 ## CI
 
 `.github/workflows/ci.yml` builds the `debug` preset and runs `ctest` on every push (one job on `ubuntu-latest`). It stays red until every problem is solved.
