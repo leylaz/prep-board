@@ -102,5 +102,5 @@ Measured here (i7-8565U, WSL2, `roi.sh`, per element):
 ## Follow-ups
 
 1. Change the threshold from 128 to 16 (taken 94% of the time). Predict the miss rate first.
-2. Make the data periodic (0, 255, 0, 255, ...). How long a period can the predictor learn? Compare with problem [15](../../problems/15_tage/README.md) (TAGE).
+2. Make the data periodic (0, 255, 0, 255, ...). How long a period can the predictor learn? Compare with problem [15](../../problems/microarch/15_tage/README.md) (TAGE).
 3. Remove the `asm volatile("")` and rebuild. What did GCC emit, and what happened to `unsorted`?

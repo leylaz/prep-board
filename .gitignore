@@ -10,7 +10,7 @@ CMakeUserPresets.json
 __pycache__/
 .pytest_cache/
 .venv/
-problems/11_python_sweep/*.png
+problems/performance/11_python_sweep/*.png
 
 # perf-lab binaries and perf output
 perf-lab/bin/

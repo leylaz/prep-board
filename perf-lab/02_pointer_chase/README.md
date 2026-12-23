@@ -10,7 +10,7 @@
 | `list-seq` | `p = p->next`, next is the following node | Each load needs the previous load's result | Sequential lines | 2.5 (GCC unrolls by 2: `mov (%rax),%rax` twice, `add`, `cmp`, `jne`) |
 | `list-rand` | `p = p->next` around one random cycle (Sattolo) | Dependent | Random lines | 2.5 |
 
-All three touch exactly the same lines. `array` vs. `list-seq` changes only dependence. `list-seq` vs. `list-rand` changes only predictability of the addresses. Problem [08](../../problems/08_latency_bench/README.md) builds the same Sattolo cycle.
+All three touch exactly the same lines. `array` vs. `list-seq` changes only dependence. `list-seq` vs. `list-rand` changes only predictability of the addresses. Problem [08](../../problems/performance/08_latency_bench/README.md) builds the same Sattolo cycle.
 
 Sizes: **16K**, **128K**, **4M**, **256M** (L1, L2, L3, DRAM, as in [01](../01_traversal/README.md)).
 

@@ -31,7 +31,7 @@ Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcros
 Run a single test binary directly for full GoogleTest output and filters:
 
 ```
-./build/debug/problems/01_lru_cache/test_lru_cache --gtest_filter='LRUCache.*'
+./build/debug/problems/data_structures/01_lru_cache/test_lru_cache --gtest_filter='LRUCache.*'
 ```
 
 ### VS Code (CMake Tools)
@@ -46,9 +46,9 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 
 ## Adding a new problem
 
-1. Create `problems/NN_name/` with the next free number.
+1. Create `problems/<category>/NN_name/` with the next free number. Numbers are global across categories, so problem 15 is always TAGE. The categories are listed under [Problems](#problems).
 2. Add `name.hpp`, `name.cpp` (stubs that `throw std::logic_error("not implemented")`), `test_name.cpp` and `README.md`.
-3. Add `problems/NN_name/CMakeLists.txt`:
+3. Add `problems/<category>/NN_name/CMakeLists.txt`:
    ```cmake
    prep_add_problem(
      NAME    name
@@ -57,46 +57,85 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
      # LIBS  Threads::Threads   # if needed
    )
    ```
-4. Re-run `cmake --preset debug`. The top-level `CMakeLists.txt` picks up every `problems/*/CMakeLists.txt` automatically.
-5. Add a row to the table below.
+4. Re-run `cmake --preset debug`. The top-level `CMakeLists.txt` picks up every `problems/*/*/CMakeLists.txt` automatically.
+5. Add a row to its category's table below.
 
 `prep_add_problem` (in `cmake/PrepBoard.cmake`) builds a library and a `test_<name>` executable, turns on `-Wall -Wextra -Wpedantic`, and registers the tests with `gtest_discover_tests`.
 
 ## Problems
 
+### Fundamentals (`fundamentals/`)
+
+Language and bit-level warm-ups.
+
 | # | Problem | Topic | Status |
 |---|---|---|---|
-| 00 | [C++ fundamental and integer types](problems/00_int_types/README.md) | Widths and data models, the three `char` types, signed and unsigned UB, promotions, `<cstdint>`, IEEE-754, layout and aliasing, x86-64 assembly (written questions, C++ and `.S` tasks) | Not started |
-| 01 | [LRU cache](problems/01_lru_cache/README.md) | O(1) hash map + list | Not started |
-| 02 | [Cache simulator](problems/02_cache_sim/README.md) | Set-assoc cache, LRU/tree-PLRU, write-back, stride prefetcher | Not started |
-| 03 | [Branch predictor](problems/03_branch_predictor/README.md) | Bimodal, gshare, MPKI, trace runner, TAGE-lite | Not started |
-| 04 | [Reorder buffer](problems/04_rob/README.md) | Circular buffer, in-order retire, mispredict flush | Not started |
-| 05 | [Store queue search](problems/05_store_queue_search/README.md) | Store-to-load forwarding | Not started |
-| 06 | [Scheduler select](problems/06_scheduler_select/README.md) | Oldest-N ready with countr_zero/popcount | Not started |
-| 07 | [MOESI](problems/07_moesi/README.md) | Coherence transition table | Not started |
-| 08 | [Latency bench](problems/08_latency_bench/README.md) | C11 pointer chase, Sattolo, reading the latency curve | Not started |
-| 09 | [Barrier](problems/09_barrier/README.md) | Sense-reversing and tree barriers, atomics, TSan | Not started |
-| 10 | [Fundamentals](problems/10_fundamentals/README.md) | Bit tricks, alignment | Not started |
-| 11 | [Python sweep](problems/11_python_sweep/README.md) | Stats parsing, geomean speedup, plotting (pytest) | Not started |
-| 12 | [Barrier shoot-out](problems/12_barrier_bench/README.md) | pthread, sense-reversing, combining-tree and dissemination barriers timed at 32/64/128 threads (C11) | Not started |
-| 13 | [malloc](problems/13_malloc/README.md) | Boundary tags, explicit free list, first fit, splitting, coalescing, realloc, aligned_alloc, heap checker, my_malloc over a static 1 MiB arena (C11) | Not started |
-| 14 | [Allocators](problems/14_allocators/README.md) | aligned_malloc, fixed-size pool, bump arena, lock-free Treiber pool with ABA tag (C11) | Not started |
-| 15 | [TAGE](problems/15_tage/README.md) | 4 tagged tables, geometric histories, folded history, allocation, useful-counter aging | Not started |
-| 16 | [Store sets](problems/16_store_sets/README.md) | SSIT and LFST, merge rules, violations and false dependences | Not started |
-| 17 | [Banked L1D](problems/17_banked_l1d/README.md) | 48 KiB 12-way, 8 banks, plain and XOR bank hashes, conflict rate | Not started |
-| 18 | [perf counters](problems/18_perf_counters/README.md) | perf_event_open counter group, IPC and MPKI of a pointer chase and a stream (C11, Linux) | Not started |
-| 19 | [TMA Level 1](problems/19_tma_level1/README.md) | Top-down Frontend, Bad Speculation, Retiring, Backend Bound | Not started |
-| 20 | [Bounded queue](problems/20_bounded_queue/README.md) | mutex and condition_variable queue, close(), false-sharing benchmark | Not started |
-| 21 | [SPSC ring](problems/21_spsc_ring/README.md) | TTAS spinlock, lock-free SPSC ring, memory-order justification | Not started |
-| 22 | [AArch64 atomics](problems/22_aarch64_atomics/README.md) | ldar, stlr, LL/SC, LSE in the assembly, NEON float sum | Not started |
-| 23 | [Spinlocks](problems/23_spinlocks/README.md) | TAS, TTAS with backoff, ticket and MCS locks against pthread_mutex, throughput at 1 to 32 threads (C11) | Not started |
-| 24 | [Litmus tests](problems/24_litmus/README.md) | MP, SB and LB with your memory orders, a stress harness that counts forbidden outcomes (C11) | Not started |
-| 25 | [memcpy](problems/25_memcpy/README.md) | memcpy, memmove and memset with word-at-a-time copying, overlap and alignment (C11) | Not started |
-| 26 | [Blocked matmul](problems/26_matmul/README.md) | ijk vs ikj vs tiled multiply, tiled transpose, tile-size sweep (C11) | Not started |
-| 27 | [rwlock and seqlock](problems/27_rwlock_seqlock/README.md) | Writer-preferring rwlock on a mutex and condvars, seqlock with C11 fences (C11) | Not started |
-| 28 | [Thread pool](problems/28_thread_pool/README.md) | Bounded task queue, wait_idle, drain or drop on shutdown (C11) | Not started |
-| 29 | [Hash table](problems/29_hash_table/README.md) | Open addressing, linear probing, tombstones, resize and same-size rehash (C11) | Not started |
-| 30 | [Aligned allocation on top of malloc](problems/30_aligned_malloc/README.md) | aligned_malloc and aligned_free over malloc, alignments from 1 B to 2 MiB, size overflow, uintptr_t round-up, arrays of alignas(64) structs | Not started |
+| 00 | [C++ fundamental and integer types](problems/fundamentals/00_int_types/README.md) | Widths and data models, the three `char` types, signed and unsigned UB, promotions, `<cstdint>`, IEEE-754, layout and aliasing, x86-64 assembly (written questions, C++ and `.S` tasks) | Not started |
+| 10 | [Fundamentals](problems/fundamentals/10_fundamentals/README.md) | Bit tricks, alignment | Not started |
+
+### Microarchitecture (`microarch/`)
+
+Models of core and memory-system structures.
+
+| # | Problem | Topic | Status |
+|---|---|---|---|
+| 02 | [Cache simulator](problems/microarch/02_cache_sim/README.md) | Set-assoc cache, LRU/tree-PLRU, write-back, stride prefetcher | Not started |
+| 03 | [Branch predictor](problems/microarch/03_branch_predictor/README.md) | Bimodal, gshare, MPKI, trace runner, TAGE-lite | Not started |
+| 04 | [Reorder buffer](problems/microarch/04_rob/README.md) | Circular buffer, in-order retire, mispredict flush | Not started |
+| 05 | [Store queue search](problems/microarch/05_store_queue_search/README.md) | Store-to-load forwarding | Not started |
+| 06 | [Scheduler select](problems/microarch/06_scheduler_select/README.md) | Oldest-N ready with countr_zero/popcount | Not started |
+| 07 | [MOESI](problems/microarch/07_moesi/README.md) | Coherence transition table | Not started |
+| 15 | [TAGE](problems/microarch/15_tage/README.md) | 4 tagged tables, geometric histories, folded history, allocation, useful-counter aging | Not started |
+| 16 | [Store sets](problems/microarch/16_store_sets/README.md) | SSIT and LFST, merge rules, violations and false dependences | Not started |
+| 17 | [Banked L1D](problems/microarch/17_banked_l1d/README.md) | 48 KiB 12-way, 8 banks, plain and XOR bank hashes, conflict rate | Not started |
+
+### Performance measurement (`performance/`)
+
+Microbenchmarks, hardware counters and analysis of results.
+
+| # | Problem | Topic | Status |
+|---|---|---|---|
+| 08 | [Latency bench](problems/performance/08_latency_bench/README.md) | C11 pointer chase, Sattolo, reading the latency curve | Not started |
+| 11 | [Python sweep](problems/performance/11_python_sweep/README.md) | Stats parsing, geomean speedup, plotting (pytest) | Not started |
+| 18 | [perf counters](problems/performance/18_perf_counters/README.md) | perf_event_open counter group, IPC and MPKI of a pointer chase and a stream (C11, Linux) | Not started |
+| 19 | [TMA Level 1](problems/performance/19_tma_level1/README.md) | Top-down Frontend, Bad Speculation, Retiring, Backend Bound | Not started |
+| 26 | [Blocked matmul](problems/performance/26_matmul/README.md) | ijk vs ikj vs tiled multiply, tiled transpose, tile-size sweep (C11) | Not started |
+
+### Concurrency and thread safety (`concurrency/`)
+
+Barriers, locks, lock-free structures, memory ordering and thread pools.
+
+| # | Problem | Topic | Status |
+|---|---|---|---|
+| 09 | [Barrier](problems/concurrency/09_barrier/README.md) | Sense-reversing and tree barriers, atomics, TSan | Not started |
+| 12 | [Barrier shoot-out](problems/concurrency/12_barrier_bench/README.md) | pthread, sense-reversing, combining-tree and dissemination barriers timed at 32/64/128 threads (C11) | Not started |
+| 20 | [Bounded queue](problems/concurrency/20_bounded_queue/README.md) | mutex and condition_variable queue, close(), false-sharing benchmark | Not started |
+| 21 | [SPSC ring](problems/concurrency/21_spsc_ring/README.md) | TTAS spinlock, lock-free SPSC ring, memory-order justification | Not started |
+| 22 | [AArch64 atomics](problems/concurrency/22_aarch64_atomics/README.md) | ldar, stlr, LL/SC, LSE in the assembly, NEON float sum | Not started |
+| 23 | [Spinlocks](problems/concurrency/23_spinlocks/README.md) | TAS, TTAS with backoff, ticket and MCS locks against pthread_mutex, throughput at 1 to 32 threads (C11) | Not started |
+| 24 | [Litmus tests](problems/concurrency/24_litmus/README.md) | MP, SB and LB with your memory orders, a stress harness that counts forbidden outcomes (C11) | Not started |
+| 27 | [rwlock and seqlock](problems/concurrency/27_rwlock_seqlock/README.md) | Writer-preferring rwlock on a mutex and condvars, seqlock with C11 fences (C11) | Not started |
+| 28 | [Thread pool](problems/concurrency/28_thread_pool/README.md) | Bounded task queue, wait_idle, drain or drop on shutdown (C11) | Not started |
+
+### Data structures and algorithms (`data_structures/`)
+
+Classic structures with performance constraints.
+
+| # | Problem | Topic | Status |
+|---|---|---|---|
+| 01 | [LRU cache](problems/data_structures/01_lru_cache/README.md) | O(1) hash map + list | Not started |
+| 29 | [Hash table](problems/data_structures/29_hash_table/README.md) | Open addressing, linear probing, tombstones, resize and same-size rehash (C11) | Not started |
+
+### Library internals (`lib_internals/`)
+
+Standard library functions written from scratch: allocators and the mem* family.
+
+| # | Problem | Topic | Status |
+|---|---|---|---|
+| 13 | [malloc](problems/lib_internals/13_malloc/README.md) | Boundary tags, explicit free list, first fit, splitting, coalescing, realloc, aligned_alloc, heap checker, my_malloc over a static 1 MiB arena (C11) | Not started |
+| 14 | [Allocators](problems/lib_internals/14_allocators/README.md) | aligned_malloc, fixed-size pool, bump arena, lock-free Treiber pool with ABA tag (C11) | Not started |
+| 25 | [memcpy](problems/lib_internals/25_memcpy/README.md) | memcpy, memmove and memset with word-at-a-time copying, overlap and alignment (C11) | Not started |
+| 30 | [Aligned allocation on top of malloc](problems/lib_internals/30_aligned_malloc/README.md) | aligned_malloc and aligned_free over malloc, alignments from 1 B to 2 MiB, size overflow, uintptr_t round-up, arrays of alignas(64) structs | Not started |
 
 ## perf lab
 

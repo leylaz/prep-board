@@ -92,6 +92,6 @@ Measured here (i7-8565U, WSL2, `roi.sh`, per element):
 
 ## Follow-ups
 
-1. Make `col` fast without changing the loop order: process 8 columns at a time (loop tiling, one line per row at a time). Compare with problem [26](../../problems/26_matmul/README.md).
+1. Make `col` fast without changing the loop order: process 8 columns at a time (loop tiling, one line per row at a time). Compare with problem [26](../../problems/performance/26_matmul/README.md).
 2. Sweep N from 1000 to 1100 for `col`. Which N are slow, and what do they have in common?
 3. Switch the element type to `double`. How much slower is `row`, and does `col` care?

@@ -41,8 +41,8 @@ find_package(Threads REQUIRED)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(PrepBoard)
 
-# ---- Problems: every problems/<NN_name>/ that has a CMakeLists.txt ----------
-file(GLOB problem_dirs LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/problems/*)
+# ---- Problems: every problems/<category>/<NN_name>/ with a CMakeLists.txt ---
+file(GLOB problem_dirs LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/problems/*/*)
 list(SORT problem_dirs)
 foreach(dir IN LISTS problem_dirs)
   if(IS_DIRECTORY ${dir} AND EXISTS ${dir}/CMakeLists.txt)
