@@ -96,6 +96,7 @@ Tip for WSL: building under `/mnt/c/...` is noticeably slower than on the Linux 
 | 27 | [rwlock and seqlock](problems/27_rwlock_seqlock/README.md) | Writer-preferring rwlock on a mutex and condvars, seqlock with C11 fences (C11) | Not started |
 | 28 | [Thread pool](problems/28_thread_pool/README.md) | Bounded task queue, wait_idle, drain or drop on shutdown (C11) | Not started |
 | 29 | [Hash table](problems/29_hash_table/README.md) | Open addressing, linear probing, tombstones, resize and same-size rehash (C11) | Not started |
+| 30 | [Aligned allocation on top of malloc](problems/30_aligned_malloc/README.md) | aligned_malloc and aligned_free over malloc, alignments from 1 B to 2 MiB, size overflow, uintptr_t round-up, arrays of alignas(64) structs | Not started |
 
 ## perf lab
 
