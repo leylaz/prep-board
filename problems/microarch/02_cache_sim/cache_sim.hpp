@@ -4,6 +4,8 @@
 #include <optional>
 #include <vector>
 
+#include <cmath>
+
 // ---------------------------------------------------------------------------
 // Configuration and results
 // ---------------------------------------------------------------------------
@@ -63,8 +65,30 @@ public:
     // Train on one demand access and return the byte addresses to prefetch (possibly empty).
     std::vector<std::uint64_t> observe(std::uint64_t pc, std::uint64_t addr);
 
+    AddressParts decompose(std::uint64_t addr) const;
+
 private:
     // TODO: your data members.
+    PrefetcherConfig cfg_;
+
+    struct PrefetcherEntry {
+        std::uint64_t tag       = 0;
+        std::uint64_t prev_addr = 0;
+        std::int64_t  stride    = 0;
+        std::uint32_t conf      = 0;
+        bool valid              = false;
+        bool valid_stride       = false;
+    };
+
+    std::uint64_t tag_bits;
+    std::uint64_t idx_bits;
+
+    std::uint64_t tag_mask;
+    std::uint64_t idx_mask;
+
+    std::vector<PrefetcherEntry> pref_entries;
+
+    static constexpr std::uint64_t pc_shift = 6;
 };
 
 // ---------------------------------------------------------------------------
@@ -84,6 +108,15 @@ private:
 //     not counted as issued. The first demand hit on a prefetched line counts
 //     as one useful prefetch.
 class Cache {
+private:
+    struct Line {
+        std::uint64_t tag;
+        std::uint64_t mru_timestamp;
+        bool          valid  = 0;
+        bool          dirty  = 0;
+        std::uint64_t uses   = 0;
+    };
+
 public:
     // Throws std::invalid_argument for an impossible geometry, e.g. sizes that
     // are not powers of two or TreePLRU with non-power-of-two ways.
@@ -92,6 +125,12 @@ public:
 
     std::uint32_t num_sets() const;
     AddressParts decompose(std::uint64_t addr) const;
+
+    void update_lru(Line& line, std::uint64_t set, std::uint64_t way);
+
+    std::uint64_t evict_line(std::uint64_t set);
+
+    void insert_line(Line& line, std::uint64_t tag, bool dirty, bool demand);
 
     // Demand access. Returns true on a hit.
     bool access(std::uint64_t addr, AccessType type, std::uint64_t pc = 0);
@@ -105,5 +144,24 @@ public:
     const CacheStats& stats() const;
 
 private:
-    // TODO: your data members.
+    std::optional<StridePrefetcher> pf_;
+
+    CacheConfig cfg_;
+
+    std::vector<Line> line_vec;
+    std::vector<uint64_t> PLRU_bits;
+
+    CacheStats stats_;
+
+    std::uint64_t num_sets_;
+    std::uint64_t tag_bits;
+    std::uint64_t idx_bits;
+    std::uint64_t ofs_bits;
+
+    std::uint64_t tag_mask;
+    std::uint64_t idx_mask;
+    std::uint64_t ofs_mask;
+
+    std::uint64_t num_accesses = 0;
+
 };
