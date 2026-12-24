@@ -136,6 +136,7 @@ Standard library functions written from scratch: allocators and the mem* family.
 | 14 | [Allocators](problems/lib_internals/14_allocators/README.md) | aligned_malloc, fixed-size pool, bump arena, lock-free Treiber pool with ABA tag (C11) | Not started |
 | 25 | [memcpy](problems/lib_internals/25_memcpy/README.md) | memcpy, memmove and memset with word-at-a-time copying, overlap and alignment (C11) | Not started |
 | 30 | [Aligned allocation on top of malloc](problems/lib_internals/30_aligned_malloc/README.md) | aligned_malloc and aligned_free over malloc, alignments from 1 B to 2 MiB, size overflow, uintptr_t round-up, arrays of alignas(64) structs | Not started |
+| 31 | [Slab allocator](problems/lib_internals/31_slab_allocator/README.md) | Fixed-size slots from slabs that grow on demand, typed create and destroy, rejection of invalid frees | Not started |
 
 ## perf lab
 
