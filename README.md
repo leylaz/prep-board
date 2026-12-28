@@ -24,7 +24,7 @@ ctest --preset debug -R "02_cache_sim.Replacement"    # one suite (regex on the 
 | `debug` | `-O0 -g` |
 | `release` | `-O3`, use this for the `08_latency_bench`, `12_barrier_bench`, `18_perf_counters` and `20_bounded_queue` timing runs |
 | `asan` | Debug + `-fsanitize=address,undefined` (`ENABLE_SANITIZERS=ON`) |
-| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue`, `21_spsc_ring`, `23_spinlocks`, `24_litmus`, `27_rwlock_seqlock` and `28_thread_pool` |
+| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue`, `21_spsc_ring`, `23_spinlocks`, `24_litmus`, `27_rwlock_seqlock`, `28_thread_pool` and `32_queue_thread_pool` |
 
 Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcrossWrapPoint`), and every problem has a matching label, so both `-R` and `-L` work.
 
@@ -116,6 +116,7 @@ Barriers, locks, lock-free structures, memory ordering and thread pools.
 | 24 | [Litmus tests](problems/concurrency/24_litmus/README.md) | MP, SB and LB with your memory orders, a stress harness that counts forbidden outcomes (C11) | Not started |
 | 27 | [rwlock and seqlock](problems/concurrency/27_rwlock_seqlock/README.md) | Writer-preferring rwlock on a mutex and condvars, seqlock with C11 fences (C11) | Not started |
 | 28 | [Thread pool](problems/concurrency/28_thread_pool/README.md) | Bounded task queue, wait_idle, drain or drop on shutdown (C11) | Not started |
+| 32 | [Queue and thread pool](problems/concurrency/32_queue_thread_pool/README.md) | Bounded blocking queue with close(), then a thread pool on top of it: graceful shutdown, throwing tasks | Not started |
 
 ### Data structures and algorithms (`data_structures/`)
 
