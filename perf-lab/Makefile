@@ -1,6 +1,7 @@
 # perf-lab: microbenchmarks for learning Linux perf.
 #
 #   make            build every benchmark into bin/
+#   make check      08 and up: all variants must return the same checksum
 #   make smoke      run each benchmark briefly, fail if a loop was optimized away
 #   make disasm     write bin/<name>.s (objdump -d, source interleaved) for each
 #   make clean
@@ -27,11 +28,12 @@ CXXFLAGS +=-std=c++20 -Wall -Wextra -Wpedantic -pthread
 
 SRCS := $(sort $(wildcard [0-9][0-9]_*/*.cpp))
 BINS := $(addprefix bin/,$(notdir $(SRCS:.cpp=)))
-HDRS := common/bench.hpp
+HDRS := common/bench.hpp common/lab.hpp
+PAIRS := $(addprefix bin/,$(notdir $(basename $(shell grep -l common/lab.hpp $(SRCS)))))
 
 vpath %.cpp $(sort $(dir $(SRCS)))
 
-.PHONY: all smoke disasm clean
+.PHONY: all check smoke disasm clean
 
 all: $(BINS)
 
@@ -40,6 +42,9 @@ bin/%: %.cpp $(HDRS) Makefile | bin
 
 bin:
 	mkdir -p $@
+
+check: all
+	@fail=0; for b in $(PAIRS); do $$b check || fail=1; done; exit $$fail
 
 # Short runs (0.2 s each) at sizes that exercise every code path.
 smoke: all

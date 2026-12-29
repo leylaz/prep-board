@@ -6,6 +6,9 @@
 //   sorted      the same bytes sorted: the branch flips once per pass
 //   branchless  unsorted bytes, the condition turned into a mask (no branch)
 // SIZE is the number of 1-byte elements.
+//
+// compare: unsorted 64K | branchless 64K
+// perf: branches
 
 #include "../common/bench.hpp"
 

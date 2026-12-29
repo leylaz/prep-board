@@ -98,3 +98,9 @@ Measured here (i7-8565U, WSL2, `roi.sh`, threads on CPUs 0 and 2):
 1. Print `std::hardware_destructive_interference_size` (from `<new>`) with your compiler. Put the two counters in a `struct` with that alignment and check the layout with `offsetof`. Is the gap 64 or 128? Compare with problem [20](../../problems/concurrency/20_bounded_queue/README.md), which has its own false-sharing benchmark.
 2. Replace `fetch_add` with a relaxed load plus a relaxed store. Predict, then measure, then explain with the store buffer.
 3. Run 4 threads on 4 counters in one line. How does cycles per increment scale with the thread count?
+
+## Interview notes
+
+- **Fix:** `alignas(64)` per writer. Many Intel codebases use 128, because the L2 spatial prefetcher fetches lines in pairs.
+- **Trade-off:** 8x the memory. Pad only what different threads write.
+- **Asked:** how do you find it in a large program? `perf c2c` on bare metal lists the line, the offsets and the code addresses. It does not work in WSL2.

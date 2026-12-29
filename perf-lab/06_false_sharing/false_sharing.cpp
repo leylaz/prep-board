@@ -9,6 +9,9 @@
 //                   prefetcher fetches lines in pairs on Intel)
 //   padded  = 128   separate line pairs: no sharing at all
 // Threads are pinned to two different physical cores by default.
+//
+// compare: shared | padded
+// perf: mem_load_l3_hit_retired.xsnp_hitm, mem_inst_retired.lock_loads
 
 #include "../common/bench.hpp"
 
