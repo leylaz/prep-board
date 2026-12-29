@@ -145,6 +145,10 @@ Standard library functions written from scratch: allocators and the mem* family.
 
 [`perf-lab/`](perf-lab/README.md) is a separate set of seven microbenchmarks for learning Linux `perf`: cache and TLB behavior, pointer chasing, branch prediction, matrix traversal order, profiling with `perf record`/`report`/`annotate` and flame graphs, false sharing, and top-down analysis. Each exercise says what to predict, gives the exact `perf` commands, and explains the output. It builds with its own `Makefile` (`cd perf-lab && make`), and CMake and CI do not touch it.
 
+## Slow vs. fast examples
+
+[`problems/performance/slow_vs_fast/`](problems/performance/slow_vs_fast/README.md) has 25 finished pairs of naive and production low-latency code (false sharing, CAS vs. `fetch_add`, order book layout, hot-path logging, page faults, ...). `./compare.py 01` runs both under `perf stat` and prints the counters side by side. Nothing to implement. It has its own `Makefile`, and CMake and CI do not touch it.
+
 ## CI
 
 `.github/workflows/ci.yml` builds the `debug` preset and runs `ctest` on every push (one job on `ubuntu-latest`). It stays red until every problem is solved.
