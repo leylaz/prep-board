@@ -10,6 +10,7 @@ Implement four spinlocks behind one interface in `locks.c`, plus the throughput 
 4. `LOCK_MCS`: each waiter appends its own node to a queue with one `exchange` on the tail and spins on a flag in its own node. The releaser hands the lock to its successor directly (Mellor-Crummey and Scott, ACM TOCS 1991). The caller passes the node in, as `lock_node`.
 5. `LOCK_PTHREAD`: the baseline. glibc's mutex spins briefly in user space, then sleeps on a futex.
 6. `lock_bench_ops_per_us`: line the threads up, then time `ops_per_thread` acquire, increment, release iterations per thread.
+7. `cpu_relax` in `cpu_relax.h`, and `lock_set_pause` to switch it off for a measurement. See [Pause and backoff](#pause-and-backoff).
 
 `23_spinlocks` and `21_spsc_ring` both have a TTAS lock. Here the point is to compare locks against each other.
 
@@ -57,6 +58,38 @@ One run on an i7-8565U (4 cores, 8 threads) under WSL2, with the reference solut
 4. **pthread** has the slowest uncontended path of the five, but it is stable. Sleeping waiters free their CPU for the holder.
 
 Run it yourself, explain each row, then repeat with `cs_work` = 20, and with thread counts at or below your core count. The ordering on a 64-core server with one thread per core is closer to the table above.
+
+## Pause and backoff
+
+Write `cpu_relax()` in `cpu_relax.h`: `pause` on x86-64, and the equivalent on AArch64. Use it in every spin and backoff loop. The lock to measure is the `LOCK_TTAS_BACKOFF` you already have, with its capped exponential backoff.
+
+`lock_set_pause(0)` turns the instruction off and leaves everything else alone, so the two runs differ in one thing:
+
+```
+cmake --preset release && cmake --build --preset release --target pause_bench_main
+./build/release/problems/concurrency/23_spinlocks/pause_bench_main            # 400000 acquisitions per point
+./build/release/problems/concurrency/23_spinlocks/pause_bench_main 400000 20  # longer critical sections
+```
+
+Write down what you expect before you run it, then fill in your numbers (acquisitions per µs):
+
+| Threads | No pause | Pause | Why |
+|---|---|---|---|
+| 1 | | | |
+| 2 | | | |
+| 4 | | | |
+| 8 | | | |
+| 16 | | | |
+
+Questions:
+
+1. What does `pause` do for the pipeline when the spin loop exits?
+2. What does it do for the SMT sibling? Which shared resources does a spin loop without `pause` take?
+3. What does it do for power?
+4. With `pause` off, the backoff loop runs the same number of iterations. Is it still the same backoff? How would you make the comparison fair?
+5. Pin two threads to one core, then to two cores (`taskset -c`, and `lscpu -e` for the numbering). Where does `pause` matter more, and why?
+6. Why does the backoff need a cap? What decides a good value for it?
+7. Which AArch64 instruction did you pick, and what does it do on a core without SMT?
 
 ## Edge cases to ask about
 

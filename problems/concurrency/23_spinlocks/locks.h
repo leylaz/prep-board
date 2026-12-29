@@ -54,6 +54,16 @@ const char *lock_name(lock_kind kind);
  */
 
 /*
+ * Turns cpu_relax() (cpu_relax.h) in the spin and backoff loops of every spinlock on
+ * (nonzero, the default) or off (0), for the whole process. Call it only while no lock is
+ * in use. Off removes only the instruction: every loop still runs the same number of
+ * iterations, so make sure that the compiler can't delete an empty delay loop.
+ */
+void lock_set_pause(int enabled);
+/* 1 if cpu_relax() is on, 0 if it is off. */
+int lock_pause_enabled(void);
+
+/*
  * Throughput harness. Start nthreads threads, line them up, then have each one do
  * ops_per_thread iterations of: acquire, increment one shared non-atomic counter
  * cs_work times, release. Return total acquisitions per microsecond, measured with

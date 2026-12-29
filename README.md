@@ -24,7 +24,7 @@ ctest --preset debug -R "02_cache_sim.Replacement"    # one suite (regex on the 
 | `debug` | `-O0 -g` |
 | `release` | `-O3`, use this for the `08_latency_bench`, `12_barrier_bench`, `18_perf_counters` and `20_bounded_queue` timing runs |
 | `asan` | Debug + `-fsanitize=address,undefined` (`ENABLE_SANITIZERS=ON`) |
-| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue`, `21_spsc_ring`, `23_spinlocks`, `24_litmus`, `27_rwlock_seqlock`, `28_thread_pool` and `32_queue_thread_pool` |
+| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue`, `21_spsc_ring`, `23_spinlocks`, `24_litmus`, `27_rwlock_seqlock`, `28_thread_pool`, `32_queue_thread_pool`, `33_lockfree_stack_reclamation` and `34_double_checked_locking` |
 
 Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcrossWrapPoint`), and every problem has a matching label, so both `-R` and `-L` work.
 
@@ -112,11 +112,13 @@ Barriers, locks, lock-free structures, memory ordering and thread pools.
 | 20 | [Bounded queue](problems/concurrency/20_bounded_queue/README.md) | mutex and condition_variable queue, close(), false-sharing benchmark | Not started |
 | 21 | [SPSC ring](problems/concurrency/21_spsc_ring/README.md) | TTAS spinlock, lock-free SPSC ring, memory-order justification | Not started |
 | 22 | [AArch64 atomics](problems/concurrency/22_aarch64_atomics/README.md) | ldar, stlr, LL/SC, LSE in the assembly, NEON float sum | Not started |
-| 23 | [Spinlocks](problems/concurrency/23_spinlocks/README.md) | TAS, TTAS with backoff, ticket and MCS locks against pthread_mutex, throughput at 1 to 32 threads (C11) | Not started |
+| 23 | [Spinlocks](problems/concurrency/23_spinlocks/README.md) | TAS, TTAS with backoff, ticket and MCS locks against pthread_mutex, throughput at 1 to 32 threads, cost of `pause` (C11) | Not started |
 | 24 | [Litmus tests](problems/concurrency/24_litmus/README.md) | MP, SB and LB with your memory orders, a stress harness that counts forbidden outcomes (C11) | Not started |
 | 27 | [rwlock and seqlock](problems/concurrency/27_rwlock_seqlock/README.md) | Writer-preferring rwlock on a mutex and condvars, seqlock with C11 fences (C11) | Not started |
 | 28 | [Thread pool](problems/concurrency/28_thread_pool/README.md) | Bounded task queue, wait_idle, drain or drop on shutdown (C11) | Not started |
 | 32 | [Queue and thread pool](problems/concurrency/32_queue_thread_pool/README.md) | Bounded blocking queue with close(), then a thread pool on top of it: graceful shutdown, throwing tasks | Not started |
+| 33 | [Lock-free stack and reclamation](problems/concurrency/33_lockfree_stack_reclamation/README.md) | Treiber stack that leaks, tagged head over a node pool, hazard pointers, ABA, memory-order justification | Not started |
+| 34 | [Double-checked locking](problems/concurrency/34_double_checked_locking/README.md) | Lazy<T> with an atomic pointer and a mutex, publication, throwing constructors, against local static and call_once | Not started |
 
 ### Data structures and algorithms (`data_structures/`)
 

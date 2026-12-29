@@ -1,8 +1,12 @@
+#include "cpu_relax.h"
 #include "locks.h"
 
 #include <gtest/gtest.h>
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <thread>
@@ -143,4 +147,55 @@ TEST(LockBenchArgs, RejectsBadArguments) {
     EXPECT_LT(lock_bench_ops_per_us(LOCK_TAS, 0, 100, 1), 0.0);
     EXPECT_LT(lock_bench_ops_per_us(LOCK_TAS, 2, 0, 1), 0.0);
     EXPECT_LT(lock_bench_ops_per_us(LOCK_KIND_COUNT, 2, 100, 1), 0.0);
+}
+
+// ---- cpu_relax and the pause switch ---------------------------------------------------
+
+#if defined(__linux__) && (defined(__x86_64__) || defined(__aarch64__))
+// A function in a section of its own, so that the linker's __start_ and __stop_ symbols give
+// the exact range of its machine code.
+extern "C" {
+__attribute__((noinline, used, section("relax_probe"))) void cpu_relax_probe(void) { cpu_relax(); }
+extern const unsigned char __start_relax_probe[];
+extern const unsigned char __stop_relax_probe[];
+}
+
+static bool ProbeContains(const void* code, std::size_t size) {
+    for (const unsigned char* p = __start_relax_probe; p + size <= __stop_relax_probe; ++p)
+        if (std::memcmp(p, code, size) == 0) return true;
+    return false;
+}
+
+TEST(CpuRelax, EmitsASpinWaitInstruction) {
+    cpu_relax_probe();  // must be harmless to execute
+#if defined(__x86_64__)
+    const unsigned char pause[] = {0xF3, 0x90};
+    EXPECT_TRUE(ProbeContains(pause, sizeof pause)) << "no pause instruction in cpu_relax()";
+#else
+    const std::uint32_t accepted[] = {0xD503203F, 0xD5033FDF};  // the two usual choices
+    EXPECT_TRUE(ProbeContains(&accepted[0], 4) || ProbeContains(&accepted[1], 4))
+        << "no spin-wait instruction in cpu_relax()";
+#endif
+}
+#endif
+
+// Leaves the switch on, whatever the test does.
+class LockPause : public ::testing::Test {
+protected:
+    void TearDown() override { lock_set_pause(1); }
+};
+
+TEST_F(LockPause, OnByDefaultAndSwitchable) {
+    ASSERT_EQ(lock_pause_enabled(), 1) << "lock_pause_enabled not implemented, or pause is off by default";
+    lock_set_pause(0);
+    EXPECT_EQ(lock_pause_enabled(), 0);
+    lock_set_pause(7);
+    EXPECT_EQ(lock_pause_enabled(), 1);
+}
+
+TEST_F(LockPause, LocksStillWorkWithoutPause) {
+    lock_set_pause(0);
+    ASSERT_EQ(lock_pause_enabled(), 0) << "lock_set_pause not implemented";
+    for (int k = 0; k < LOCK_KIND_COUNT; ++k)
+        EXPECT_GT(lock_bench_ops_per_us(static_cast<lock_kind>(k), 4, 2000, 1), 0.0) << kNames[k];
 }

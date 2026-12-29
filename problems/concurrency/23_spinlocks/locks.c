@@ -1,3 +1,4 @@
+#include "cpu_relax.h"
 #include "locks.h"
 
 #include <pthread.h>
@@ -34,6 +35,14 @@ void lock_destroy(spinlock *l) {
 const char *lock_name(lock_kind kind) {
     (void)kind;
     return NULL; /* not implemented */
+}
+
+void lock_set_pause(int enabled) {
+    (void)enabled;
+}
+
+int lock_pause_enabled(void) {
+    return -1; /* not implemented */
 }
 
 double lock_bench_ops_per_us(lock_kind kind, unsigned nthreads, unsigned ops_per_thread, unsigned cs_work) {
