@@ -10,6 +10,9 @@
 //   rand  one load per step at a random element (xorshift64), independent
 //         loads, so the core can overlap many misses
 // SIZE is the array size in bytes, rounded down to a power of two (16K, 4M...).
+//
+// compare: rand 256M | rand 256M --thp
+// perf: dtlb_load_misses.walk_completed, dtlb_load_misses.walk_active
 
 #include "../common/bench.hpp"
 

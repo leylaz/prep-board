@@ -18,7 +18,3 @@ perf-lab/**/*.data
 perf-lab/**/*.data.old
 perf-lab/**/*.folded
 perf-lab/**/*.svg
-
-# slow_vs_fast binaries and perf output
-problems/performance/slow_vs_fast/bin/
-problems/performance/slow_vs_fast/perf.data*

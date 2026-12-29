@@ -104,3 +104,9 @@ Measured here (i7-8565U, WSL2, `roi.sh`, per element):
 1. Change the threshold from 128 to 16 (taken 94% of the time). Predict the miss rate first.
 2. Make the data periodic (0, 255, 0, 255, ...). How long a period can the predictor learn? Compare with problem [15](../../problems/microarch/15_tage/README.md) (TAGE).
 3. Remove the `asm volatile("")` and rebuild. What did GCC emit, and what happened to `unsorted`?
+
+## Interview notes
+
+- **Fix:** turn the condition into data: an array index, a mask, or a `cmov`.
+- **Trade-off:** branchless code always waits for its inputs. When the branch is predictable, the branch is faster, because prediction breaks the dependency.
+- **Asked:** does `[[likely]]` fix this? No. It only changes the code layout. The hardware predictor decides at run time.

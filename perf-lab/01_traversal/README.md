@@ -128,3 +128,8 @@ Ranges are spread over separate runs. `page 256M` fetches 1.33 lines per load: t
 2. Why is `rand 128K` barely slower than `rand 16K`, while `line 128K` is twice as slow as `line 16K`? (Hint: what is on the critical path in each.)
 3. Change `sum_rand` to use two independent xorshift streams. What happens to `rand 16K`, and to `rand 256M`?
 4. On a bare-metal Linux machine, rerun `rand 256M --thp` and compare walks per load with the WSL2 numbers.
+
+## Interview notes
+
+- **Fix:** `madvise(MADV_HUGEPAGE)`, or `hugetlbfs` pages reserved at boot. Trading systems prefer the second, because transparent huge pages can stall a thread while the kernel compacts memory.
+- **Asked:** does it help a small program? No. Below about 6 MiB of touched memory there is nothing to gain.

@@ -7,6 +7,9 @@
 // N is the matrix dimension (N x N int64 elements, 8 x N x N bytes).
 // The elements are integers on purpose: a double sum is one serial addsd
 // chain (4 cycles per add on Skylake), which would hide the memory effect.
+//
+// compare: col 2048 | row 2048
+// perf: l1d.replacement, dtlb_load_misses.walk_completed
 
 #include "../common/bench.hpp"
 

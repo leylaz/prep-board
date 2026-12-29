@@ -1,6 +1,8 @@
 # perf-lab: learning Linux perf with microbenchmarks
 
-Seven small C++ programs, each built to make one hardware effect show up clearly in `perf`. For each one you first **predict** the numbers (IPC, cache and TLB misses per load, branch-miss rate, where the time goes), then run the exact `perf` commands given, then compare.
+29 small C++ programs in two parts. **01 to 07** teach `perf` itself, one hardware effect at a time. **[08 to 29](#slow-vs-fast-low-latency-problems-and-their-fixes-08-to-29)** are pairs of naive and production low-latency code to compare.
+
+The first seven are each built to make one hardware effect show up clearly in `perf`. For each one you first **predict** the numbers (IPC, cache and TLB misses per load, branch-miss rate, where the time goes), then run the exact `perf` commands given, then compare.
 
 This directory is separate from `problems/`. Nothing here is a stub. There is nothing to implement, and CMake and CI ignore it. It builds with its own `Makefile`.
 
@@ -14,6 +16,101 @@ This directory is separate from `problems/`. Nothing here is a stub. There is no
 | 06 | [False sharing](06_false_sharing/README.md) | Coherence ping-pong, padding | `perf stat` HITM events (`perf c2c` where it works) | counting, `perf c2c` optional |
 | 07 | [Top-down](07_topdown/README.md) | Retiring vs. Backend Bound | `perf stat -M TopdownL1`, `--topdown`, `./tma1.sh` | Skylake-family events for `tma1.sh` |
 
+## Slow vs. fast: low-latency problems and their fixes (08 to 29)
+
+Finished pairs of naive code (`slow`) and the fix used in production low-latency code (`fast`, sometimes also `best`). All variants of one exercise do the same work and return the same checksum. The goal is to see a `perf` profile, name the problem and know the fix.
+
+```
+./compare.py 14          # slow and fast side by side, with perf counters
+./compare.py 03 06 21    # several
+./compare.py all         # everything that has a pair, about two minutes
+make check               # all variants must return the same checksum
+```
+
+`compare.py` also covers 01 to 04 and 06, with one fixed pair each (for 06: `shared` against `padded`, with counts summed over its two threads, so halve them to get one increment). To choose other events: `./compare.py 14 --events l2_rqsts.miss,mem_load_retired.l2_miss`. Keep it to about 4 events beyond cycles and instructions, or they are multiplexed.
+
+How to practise:
+
+1. Read only the `slow` variant in the `.cpp`. Say what is wrong and what `perf` will show.
+2. Run `./compare.py NN` and check your prediction.
+3. Find the hot instruction with `perf record` and `perf annotate`:
+   ```
+   ./roi.sh perf record -e cycles:u -- bin/virtual_dispatch slow
+   perf report --stdio
+   perf annotate --stdio 'mixed_virtual(unsigned long)'   # the full symbol name from perf report
+   ```
+   For 25, 26, 28 and 29 you also want the callers: `./roi.sh perf record --user-callchains --call-graph dwarf -e cycles:u -- bin/message_parsing slow --seconds 0.3`.
+4. Open the explanation in the exercise's README and answer its interview question out loud.
+5. A week later, start from the symptom table and cover the right-hand columns.
+
+### From symptom to cause
+
+| What perf shows | Usual cause | Examples |
+|---|---|---|
+| Low IPC, high `xsnp_hitm`, gets worse with more threads | A cache line written by several cores (true or false sharing) | 06, 08, 12 |
+| `machine_clears.memory_ordering` above 0 | A line another core writes is being read speculatively | 10 |
+| Low IPC, `lock_loads` near 1 per op, one thread | An unneeded seq_cst store, or an uncontended lock | 09 |
+| High kernel time and context switches | Blocking on a mutex or a condition variable | 11, 13 |
+| High kernel time and page faults | Memory touched for the first time on the hot path | 19 |
+| High kernel time, neither of those | System calls | 27 |
+| Low IPC, L1D or L3 misses near 1 per op | Data layout, or pointer chasing | 02, 04, 14, 17, 18 |
+| Low IPC, one page walk per op | Working set larger than the TLB reach | 01, 04 |
+| `branch-misses` near 0.5 per op | A branch on random data | 03 |
+| `branch-misses` near 1 per op, time around an indirect `call` | Virtual calls with mixed types | 21 |
+| Hundreds of instructions per op, IPC fine | Too much work: allocation, formatting, copies | 16, 25, 26, 28, 29 |
+| Low IPC, no misses of any kind | A latency-bound chain or a slow instruction | 20, 22, 23, 24 |
+
+The last two rows matter most in an interview. A high IPC does not mean fast code, and a low IPC does not have to be a cache miss.
+
+### Results
+
+One run on the i7-8565U under WSL2, GCC 15.2. Each number is the median of 3 short runs. Expect 10 to 20% of movement, and more for the multi-threaded ones.
+
+| # | Slow | Fast | ns per op | Speedup |
+|---|---|---|---|---|
+| | **Threads** | | | |
+| 08 | [CAS loop](08_cas_vs_fetch_add/README.md) | `fetch_add`, then one counter per thread | 91.4 / 31.8 / 0.53 | 2.9x / 171x |
+| 09 | [seq_cst store](09_seq_cst_store/README.md) | release store | 6.89 / 1.10 | 6.3x |
+| 10 | [SPSC ring that reads both indices](10_spsc_cached_index/README.md) | Cached copy of the other index | 18.4 / 12.4 | 1.5x |
+| 11 | [Formatting inside the lock](11_lock_scope/README.md) | Outside the lock, then batched | 606 / 232 / 86.6 | 2.6x / 7.0x |
+| 12 | [`shared_ptr` by value](12_shared_ptr_copy/README.md) | `const T&` | 55.7 / 0.48 | 115x |
+| 13 | [Condition variable handoff](13_blocking_handoff/README.md) | Busy polling | 117,276 / 77.2 | 1519x |
+| | **Memory** | | | |
+| 14 | [Array of structs](14_aos_vs_soa/README.md) | Struct of arrays | 5.36 / 0.46 | 11.6x |
+| 15 | [`std::map` order book](15_order_book/README.md) | Sorted vector, best price at the back | 35.0 / 15.8 | 2.2x |
+| 16 | [`new` and `delete`](16_heap_vs_pool/README.md) | Preallocated pool | 19.6 / 4.11 | 4.8x |
+| 17 | [Map keyed by `std::string`](17_symbol_lookup/README.md) | Integer key, then array by dense id | 49.4 / 11.4 / 1.12 | 4.3x / 44x |
+| 18 | [One lookup at a time](18_batch_prefetch/README.md) | Prefetch the whole batch | 70.9 / 36.6 | 1.9x |
+| 19 | [First touch on the hot path](19_page_faults/README.md) | Prefaulted arena | 1,672 / 12.5 | 134x |
+| 20 | [Two narrow stores, one wide load](20_store_forwarding/README.md) | Combine in a register | 5.89 / 2.13 | 2.8x |
+| | **Core** | | | |
+| 21 | [Mixed virtual calls](21_virtual_dispatch/README.md) | One vector per type, inlined | 7.70 / 0.54 | 14x |
+| 22 | [`%` by a run-time value](22_modulo_vs_mask/README.md) | Power-of-two mask | 8.63 / 1.38 | 6.3x |
+| 23 | [One accumulator](23_dependency_chain/README.md) | Eight accumulators | 1.05 / 0.34 | 3.1x |
+| 24 | [Denormals](24_denormals/README.md) | Flush to zero | 18.8 / 0.23 | 80x |
+| | **Software overhead** | | | |
+| 25 | [Streams and strings](25_message_parsing/README.md) | Parse in place | 701 / 57.7 | 12x |
+| 26 | [`fprintf` on the hot path](26_hot_path_logging/README.md) | Binary records, background thread | 506 / 4.76 | 106x |
+| 27 | [One system call per message](27_syscall_batching/README.md) | One per 64 messages | 620 / 8.93 | 69x |
+| 28 | [Exception for a rejected order](28_exceptions/README.md) | Error code | 166 / 1.82 | 91x |
+| 29 | [`for (auto o : orders)`](29_accidental_copies/README.md) | `for (const auto& o : orders)` | 12.4 / 0.38 | 32x |
+
+How to read these numbers:
+
+1. **ns per op is wall time divided by the total ops of all threads. Cycles are summed over all threads.** In a 4-thread example, cycles per op can stay flat while ns per op falls.
+2. **The kernel examples (11, 13, 19, 27) look worse here than on a tuned server.** WSL2 is a virtual machine and this CPU runs with Meltdown, MDS and Spectre mitigations. The gap on bare metal is smaller, but the ranking is the same.
+3. **These are averages of throughput loops.** A trading system is judged on tail latency (p99, p99.9). Several fixes here (16, 19, 26, 13) matter even more for the tail than for the mean, because the slow variant is sometimes much slower than its average.
+4. **At `perf_event_paranoid` 2, perf counts user space only.** In 13, 19 and 27 the cycles do not explain the time. The "time in the kernel" row does.
+
+Left out, because they would give away problems in this repo: spinlock variants and `pause` (23), rwlock vs. seqlock (27), open-addressing hash tables (29).
+
+### Adding a pair
+
+1. Create `NN_name/name.cpp` with the next free number, and include `../common/lab.hpp`. The Makefile and `compare.py` find it by name.
+2. Start with a comment that says what the program does, then a line `// perf: event, event` with up to 3 events that show the problem.
+3. Pass the variants to `lab::run`, slowest first.
+4. Run `make check`, then make sure the event really moves. If it does not, the compiler has probably removed the problem.
+
 ## Files
 
 | File | What it is |
@@ -21,6 +118,8 @@ This directory is separate from `problems/`. Nothing here is a stub. There is no
 | `NN_name/name.cpp` | One benchmark per directory |
 | `NN_name/README.md` | Predictions, exact commands, how to read the output |
 | `common/bench.hpp` | Size parsing, optimization guards, calibrated timing loop, region-of-interest support |
+| `common/lab.hpp` | Harness for the slow and fast pairs in 08 to 29 |
+| `compare.py` | Runs the variants of an exercise under `perf stat` and prints them side by side |
 | `Makefile` | Builds `bin/<name>` with `-O2 -g -fno-omit-frame-pointer` |
 | `check.sh` | Reports what perf can do on this machine |
 | `roi.sh` | Runs `perf stat` or `perf record` on the measured loop only |
@@ -37,7 +136,9 @@ make smoke        # 0.2 s per benchmark, fails if a loop was optimized away
 
 Requirements: Linux (or WSL2), `g++` with C++20, `make`, `perf`. On Ubuntu `perf` comes from `linux-tools-generic` (WSL2 has no `linux-tools-$(uname -r)` package, but the generic one works).
 
-## Every benchmark has the same interface
+## 01 to 07 have the same interface
+
+(08 to 29 take `bin/<name> slow|fast [--seconds S] [--ops N]`.)
 
 ```
 bin/<name> MODE SIZE [--seconds S] [--reps N] [--thp]

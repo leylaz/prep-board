@@ -9,6 +9,9 @@
 //   list-rand follow p = p->next around a random cycle (Sattolo):
 //             dependent loads at unpredictable addresses
 // SIZE is the total bytes of nodes (number of nodes = SIZE / 64).
+//
+// compare: list-rand 64M | array 64M
+// perf: mem_load_retired.l3_miss, cycle_activity.stalls_l3_miss
 
 #include "../common/bench.hpp"
 
