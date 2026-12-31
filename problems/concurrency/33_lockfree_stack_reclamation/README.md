@@ -19,16 +19,16 @@ Do them in order. The exact contracts are in the comments of each header, and th
 - Use atomic operations, not `std::atomic_thread_fence`, so that ThreadSanitizer can check your code.
 - The tests must pass under the `debug`, `asan` and `tsan` presets.
 
-## Part 1: the stack that leaks
+## Part 1: the stack that leaks (Treiber stack)
 
 ### Explain aloud
 
-1. Which operation makes a push visible to other threads? Which one makes a node yours after a pop?
-2. Suppose `try_pop` called `delete` on the node right after its CAS succeeded. Which read in which other thread becomes a use-after-free? Fill in the first timeline.
-3. What is the ABA problem? Fill in the second timeline, with a stack that starts as A → B → C.
-4. Can ABA happen in the stack you wrote for this part? Why, or why not?
-5. How does your destructor find the nodes that were popped? Does keeping track of them disturb a thread that is still in the middle of a pop?
-6. Why is `compare_exchange_weak` a good fit here? When would you want the strong form?
+1. Which operation makes a push visible to other threads? Which one makes a node yours after a pop? (release/acquire publication)
+2. Suppose `try_pop` called `delete` on the node right after its CAS succeeded. Which read in which other thread becomes a use-after-free? Fill in the first timeline. (use-after-free)
+3. What is the ABA problem? Fill in the second timeline, with a stack that starts as A → B → C. (ABA problem)
+4. Can ABA happen in the stack you wrote for this part? Why, or why not? (ABA problem, address reuse)
+5. How does your destructor find the nodes that were popped? Does keeping track of them disturb a thread that is still in the middle of a pop? (deferred reclamation)
+6. Why is `compare_exchange_weak` a good fit here? When would you want the strong form? (spurious failure)
 
 ### Timeline 1: use-after-free on `old->next`
 
@@ -55,17 +55,17 @@ One action per row. Add rows as you need them.
 
 What is wrong with the stack at the end?
 
-## Part 2: the tagged head
+## Part 2: the tagged head (tagged pointer)
 
 ### Explain aloud
 
-1. Why does the tag prevent ABA? Go through your second timeline again with a tag.
-2. Which operations have to change the tag? Does the free list need one too?
-3. The tag doesn't by itself make it safe to return a node's memory to the allocator. Why not?
-4. The tag has 32 bits. What happens when it wraps? What exactly has to line up for that to break the stack, and how long does it take at 50 million successful CASes per second?
-5. Does a recycled node's `next` field have to be atomic? Why, or why not?
-6. And the node's value?
-7. What would a 128-bit head with a full pointer and a 64-bit tag gain, and what would it cost?
+1. Why does the tag prevent ABA? Go through your second timeline again with a tag. (tagged pointer)
+2. Which operations have to change the tag? Does the free list need one too? (tagged pointer)
+3. The tag doesn't by itself make it safe to return a node's memory to the allocator. Why not? (safe memory reclamation)
+4. The tag has 32 bits. What happens when it wraps? What exactly has to line up for that to break the stack, and how long does it take at 50 million successful CASes per second? (tag wraparound)
+5. Does a recycled node's `next` field have to be atomic? Why, or why not? (data race)
+6. And the node's value? (data race)
+7. What would a 128-bit head with a full pointer and a 64-bit tag gain, and what would it cost? (double-width CAS)
 
 ## Part 3: hazard pointers
 
@@ -118,14 +118,14 @@ Fill in one column per thread. A flag is any atomic that another thread reads to
 
 ### Explain aloud
 
-1. Why does the hazard store followed by the head re-check need more than acquire and release? Write down the execution that goes wrong, with one line per thread.
-2. Is it still needed on x86? Why, or why not?
-3. Which instruction does it cost? Find it in the disassembly of `try_pop`.
-4. Why is the re-check needed at all? What can happen between the first head load and the hazard store?
-5. Why can't ABA happen here, although the head has no tag?
-6. Why must the scan threshold be larger than the number of hazard slots?
-7. How many nodes can be waiting to be freed at most, over all threads?
-8. How do hazard pointers compare with epoch-based reclamation and RCU? Fill in the table.
+1. Why does the hazard store followed by the head re-check need more than acquire and release? Write down the execution that goes wrong, with one line per thread. (store-load reordering)
+2. Is it still needed on x86? Why, or why not? (TSO, store buffer)
+3. Which instruction does it cost? Find it in the disassembly of `try_pop`. (full fence)
+4. Why is the re-check needed at all? What can happen between the first head load and the hazard store? (hazard pointers)
+5. Why can't ABA happen here, although the head has no tag? (ABA problem)
+6. Why must the scan threshold be larger than the number of hazard slots? (amortized scan)
+7. How many nodes can be waiting to be freed at most, over all threads? (bounded garbage)
+8. How do hazard pointers compare with epoch-based reclamation and RCU? Fill in the table. (safe memory reclamation)
 
 | | Hazard pointers | Epoch-based reclamation | RCU |
 |---|---|---|---|

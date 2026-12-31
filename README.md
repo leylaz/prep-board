@@ -119,6 +119,7 @@ Barriers, locks, lock-free structures, memory ordering and thread pools.
 | 32 | [Queue and thread pool](problems/concurrency/32_queue_thread_pool/README.md) | Bounded blocking queue with close(), then a thread pool on top of it: graceful shutdown, throwing tasks | Not started |
 | 33 | [Lock-free stack and reclamation](problems/concurrency/33_lockfree_stack_reclamation/README.md) | Treiber stack that leaks, tagged head over a node pool, hazard pointers, ABA, memory-order justification | Not started |
 | 34 | [Double-checked locking](problems/concurrency/34_double_checked_locking/README.md) | Lazy<T> with an atomic pointer and a mutex, publication, throwing constructors, against local static and call_once | Not started |
+| 35 | [Atomics concepts](problems/concurrency/35_atomics_concepts/README.md) | Conceptual questions, no code: Treiber stack, ABA problem, tagged pointer, double-width CAS, hazard pointers and epochs, seqlock (one writer, many readers), RCU, triple buffering, SPMC broadcast ring, MPMC queue | Not started |
 
 ### Data structures and algorithms (`data_structures/`)
 
