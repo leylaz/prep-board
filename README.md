@@ -24,7 +24,7 @@ ctest --preset debug -R "02_cache_sim.Replacement"    # one suite (regex on the 
 | `debug` | `-O0 -g` |
 | `release` | `-O3`, use this for the `08_latency_bench`, `12_barrier_bench`, `18_perf_counters` and `20_bounded_queue` timing runs |
 | `asan` | Debug + `-fsanitize=address,undefined` (`ENABLE_SANITIZERS=ON`) |
-| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue`, `21_spsc_ring`, `23_spinlocks`, `24_litmus`, `27_rwlock_seqlock`, `28_thread_pool`, `32_queue_thread_pool`, `33_lockfree_stack_reclamation` and `34_double_checked_locking` |
+| `tsan` | Debug + `-fsanitize=thread` (`ENABLE_TSAN=ON`). Its test preset only runs `09_barrier`, `12_barrier_bench`, `14_allocators`, `20_bounded_queue`, `21_spsc_ring`, `23_spinlocks`, `24_litmus`, `27_rwlock_seqlock`, `28_thread_pool`, `32_queue_thread_pool`, `33_lockfree_stack_reclamation`, `34_double_checked_locking`, `35_seqlock_single_writer`, `36_triple_buffer`, `37_rcu_snapshot`, `38_broadcast_ring`, `39_mpmc_queue` and `40_double_width_cas` |
 
 Every CTest name is prefixed with its folder (for example `04_rob.ROB.FlushAcrossWrapPoint`), and every problem has a matching label, so both `-R` and `-L` work.
 
@@ -119,6 +119,12 @@ Barriers, locks, lock-free structures, memory ordering and thread pools.
 | 32 | [Queue and thread pool](problems/concurrency/32_queue_thread_pool/README.md) | Bounded blocking queue with close(), then a thread pool on top of it: graceful shutdown, throwing tasks | Not started |
 | 33 | [Lock-free stack and reclamation](problems/concurrency/33_lockfree_stack_reclamation/README.md) | Treiber stack that leaks, tagged head over a node pool, hazard pointers, ABA, memory-order justification | Not started |
 | 34 | [Double-checked locking](problems/concurrency/34_double_checked_locking/README.md) | Lazy<T> with an atomic pointer and a mutex, publication, throwing constructors, against local static and call_once | Not started |
+| 35 | [One writer, many readers of a struct (seqlock)](problems/concurrency/35_seqlock_single_writer/README.md) | Seqlock<T> for one writer and many readers, no fences, any trivially copyable struct | Not started |
+| 36 | [Latest value for one reader, without retries (triple buffering)](problems/concurrency/36_triple_buffer/README.md) | TripleBuffer<T> with one atomic exchange per side, plain payload of any type | Not started |
+| 37 | [Replace an object while others read it (RCU, grace period)](problems/concurrency/37_rcu_snapshot/README.md) | RcuCell<T>: atomic pointer swap, reader slots with epochs, delete after the grace period | Not started |
+| 38 | [Every reader sees every message (SPMC broadcast ring)](problems/concurrency/38_broadcast_ring/README.md) | BroadcastRing<T>: per-slot sequence numbers, private cursors, readers that get lapped | Not started |
+| 39 | [Many producers, many consumers, no locks (bounded MPMC queue)](problems/concurrency/39_mpmc_queue/README.md) | MpmcQueue<T>: CAS on the positions, a sequence number per slot (Vyukov) | Not started |
+| 40 | [A free list with a 16-byte head (double-width CAS)](problems/concurrency/40_double_width_cas/README.md) | DwcasStack<Node>: pointer and 64-bit tag changed together with cmpxchg16b | Not started |
 
 ### Data structures and algorithms (`data_structures/`)
 
