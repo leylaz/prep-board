@@ -40,6 +40,10 @@ all: $(BINS)
 bin/%: %.cpp $(HDRS) Makefile | bin
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
+# 30 measures the solutions of problems 21 and 32, so it rebuilds when they change.
+bin/ring_vs_queue: ../problems/concurrency/21_spsc_ring/spsc.hpp \
+                   ../problems/concurrency/32_queue_thread_pool/thread_pool.hpp
+
 bin:
 	mkdir -p $@
 

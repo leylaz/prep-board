@@ -1,6 +1,6 @@
 # perf-lab: learning Linux perf with microbenchmarks
 
-29 small C++ programs in two parts. **01 to 07** teach `perf` itself, one hardware effect at a time. **[08 to 29](#slow-vs-fast-low-latency-problems-and-their-fixes-08-to-29)** are pairs of naive and production low-latency code to compare.
+30 small C++ programs in two parts. **01 to 07** teach `perf` itself, one hardware effect at a time. **[08 to 30](#slow-vs-fast-low-latency-problems-and-their-fixes-08-to-30)** are pairs of naive and production low-latency code to compare.
 
 The first seven are each built to make one hardware effect show up clearly in `perf`. For each one you first **predict** the numbers (IPC, cache and TLB misses per load, branch-miss rate, where the time goes), then run the exact `perf` commands given, then compare.
 
@@ -16,9 +16,11 @@ This directory is separate from `problems/`. Nothing here is a stub. There is no
 | 06 | [False sharing](06_false_sharing/README.md) | Coherence ping-pong, padding | `perf stat` HITM events (`perf c2c` where it works) | counting, `perf c2c` optional |
 | 07 | [Top-down](07_topdown/README.md) | Retiring vs. Backend Bound | `perf stat -M TopdownL1`, `--topdown`, `./tma1.sh` | Skylake-family events for `tma1.sh` |
 
-## Slow vs. fast: low-latency problems and their fixes (08 to 29)
+## Slow vs. fast: low-latency problems and their fixes (08 to 30)
 
 Finished pairs of naive code (`slow`) and the fix used in production low-latency code (`fast`, sometimes also `best`). All variants of one exercise do the same work and return the same checksum. The goal is to see a `perf` profile, name the problem and know the fix.
+
+**[30](30_ring_vs_queue/README.md)** is different: it measures your own solutions of problems 21 and 32 (`queue`, `ring-shared`, `ring-padded`), so it runs only after you have solved them.
 
 ```
 ./compare.py 14          # slow and fast side by side, with perf counters
@@ -95,6 +97,8 @@ One run on the i7-8565U under WSL2, GCC 15.2. Each number is the median of 3 sho
 | 28 | [Exception for a rejected order](28_exceptions/README.md) | Error code | 166 / 1.82 | 91x |
 | 29 | [`for (auto o : orders)`](29_accidental_copies/README.md) | `for (const auto& o : orders)` | 12.4 / 0.38 | 32x |
 
+30, [lock-free ring vs. mutex queue](30_ring_vs_queue/README.md), is not in the table. Its results are in its own README, so you can predict them first.
+
 How to read these numbers:
 
 1. **ns per op is wall time divided by the total ops of all threads. Cycles are summed over all threads.** In a 4-thread example, cycles per op can stay flat while ns per op falls.
@@ -118,7 +122,7 @@ Left out, because they would give away problems in this repo: spinlock variants 
 | `NN_name/name.cpp` | One benchmark per directory |
 | `NN_name/README.md` | Predictions, exact commands, how to read the output |
 | `common/bench.hpp` | Size parsing, optimization guards, calibrated timing loop, region-of-interest support |
-| `common/lab.hpp` | Harness for the slow and fast pairs in 08 to 29 |
+| `common/lab.hpp` | Harness for the variants in 08 to 30 |
 | `compare.py` | Runs the variants of an exercise under `perf stat` and prints them side by side |
 | `Makefile` | Builds `bin/<name>` with `-O2 -g -fno-omit-frame-pointer` |
 | `check.sh` | Reports what perf can do on this machine |
@@ -138,7 +142,7 @@ Requirements: Linux (or WSL2), `g++` with C++20, `make`, `perf`. On Ubuntu `perf
 
 ## 01 to 07 have the same interface
 
-(08 to 29 take `bin/<name> slow|fast [--seconds S] [--ops N]`.)
+(08 to 29 take `bin/<name> slow|fast [--seconds S] [--ops N]`. 30 takes `queue|ring-shared|ring-padded` instead of `slow|fast`.)
 
 ```
 bin/<name> MODE SIZE [--seconds S] [--reps N] [--thp]

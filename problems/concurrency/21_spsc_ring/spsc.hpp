@@ -35,7 +35,9 @@ private:
 //     Each index lives on its own cache line.
 //   - Publish with release and observe with acquire. Use relaxed where a thread reads
 //     its own index. Justify every memory_order in the README.
-template <typename T, std::size_t Capacity = 1024>
+//   - IndexAlign is the alignment of each index member. Use it in their alignas. perf-lab 30
+//     lowers it to put both indices on one line.
+template <typename T, std::size_t Capacity = 1024, std::size_t IndexAlign = kCacheLine*2>
 class SpscRing {
     static_assert(Capacity >= 2 && (Capacity & (Capacity - 1)) == 0, "Capacity must be a power of two");
 
